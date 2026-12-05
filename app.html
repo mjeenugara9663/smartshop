@@ -56,6 +56,14 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;p
 // ===== CONFIG (publishable key is safe in the browser; Row Level Security protects the data) =====
 const SUPABASE_URL = 'https://zujlajyakkddydaydqhg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nTiFaYQHVBSboK_uzxOtkQ_BCurnPES';
+// Login links come back as ".../app.html#access_token=..." (older links: "#/my#access_token=...").
+// Keep only the token part so Supabase can read it, and remember to open "My shops" afterwards.
+let goAfterLogin = null;
+(() => {
+  const h = location.hash, i = h.search(/(access_token|error)=/);
+  if (i > 1) { history.replaceState(null, '', location.pathname + location.search + '#' + h.slice(i)); }
+  if (i >= 1) goAfterLogin = '#/my';
+})();
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // ===== STATE =====
@@ -86,7 +94,11 @@ async function loadProfile(){
 db.auth.onAuthStateChange((event, s) => {
   session = s;
   if (event === 'TOKEN_REFRESHED') return;
-  setTimeout(async () => { await loadProfile(); route(); }, 0);
+  setTimeout(async () => {
+    await loadProfile();
+    if (goAfterLogin && session) { const to = goAfterLogin; goAfterLogin = null; if (location.hash !== to) { location.hash = to; return; } }
+    route();
+  }, 0);
 });
 
 // ===== NAV + ROUTER =====
@@ -185,7 +197,7 @@ function viewLogin(){
   document.getElementById('f-email').onsubmit = async e => {
     e.preventDefault(); email = e.target.email.value.trim();
     const btn = e.target.querySelector('button'); btn.disabled = true;
-    const { error } = await db.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname + '#/my' } });
+    const { error } = await db.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
     btn.disabled = false;
     if (error) return fail(error, 'Could not send code');
     document.getElementById('f-code').hidden = false; toast('Check your email for the code.');
