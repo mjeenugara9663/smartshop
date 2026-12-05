@@ -42,6 +42,8 @@ input,select{font:inherit;padding:9px 10px;border:1px solid var(--line);border-r
 .toast.show{opacity:1}
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:6px;border-bottom:1px solid var(--line)}
 .note{font-size:12px;color:var(--muted)}
+.plan{border-color:#f0b44c;background:#fffaf0;margin-bottom:14px}.plan.ok-plan{border-color:#bfe3d6;background:#f1faf6}
+.form-grid{display:grid;gap:10px}
 .thumb{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:#e9efed;display:block;margin-bottom:10px}
 .thumb.ph{display:flex;align-items:center;justify-content:center;font-size:34px}
 .banner{width:100%;max-height:260px;object-fit:cover;border-radius:14px;margin:6px 0 10px;display:block}
@@ -243,10 +245,24 @@ async function viewMy(){
       if (o.error) return fail(o.error, 'Could not load offers'); offers = o.data;
     }
   }
+  const [{ data: plan }, { data: sub }] = await Promise.all([
+    db.from('plans').select('id, name, price_inr, period_days').eq('id', 'starter').maybeSingle(),
+    db.from('subscriptions').select('plan_id, amount_inr, promo_code, status, valid_until').eq('owner_id', uid).maybeSingle(),
+  ]);
+  const isAdmin = !!profile?.is_admin;
+  const planActive = isAdmin || (sub?.status === 'active' && (!sub.valid_until || new Date(sub.valid_until) > new Date()));
+  const planCard = isAdmin ? '' : planActive
+    ? `<div class="card plan ok-plan"><div class="row spread"><h3>${esc(plan?.name || 'Starter')} plan</h3><span class="pill">active</span></div>
+        <div class="note">${sub.amount_inr === 0 ? `Free with offer code ${esc(sub.promo_code)}` : rupees(sub.amount_inr) + ' paid'}${sub.valid_until ? ` · valid till ${fmtDate(sub.valid_until)}` : ''}</div></div>`
+    : `<div class="card plan"><h3>Activate your ${esc(plan?.name || 'Starter')} plan</h3>
+        <p class="note" style="margin:4px 0 10px">${plan ? `${rupees(plan.price_inr)} per ${plan.period_days === 30 ? 'month' : plan.period_days + ' days'}` : ''} · shop website, product catalogue, offers and WhatsApp orders.
+        Have an offer code? Enter it below.</p>
+        <form id="f-promo" class="row" style="display:flex"><input name="code" placeholder="Offer code" autocapitalize="characters" required style="flex:1;min-width:160px;text-transform:uppercase"><button>Apply code</button></form></div>`;
   const approvedShops = shops.filter(s => s.status === 'approved');
   const pname = id => products.find(p => p.id === id)?.name || '';
 
   $app.innerHTML = `<h1>My shops</h1><p class="sub">Logged in as ${esc(session.user.email || session.user.phone)}. Everything you submit is reviewed before it goes live.</p>
+    ${planCard}
     ${shops.length ? `<div class="grid">${shops.map(s => `<div class="card">${thumb(s.image_path, s.name)}<div class="row spread"><h3>${esc(s.name)}</h3>${pill(s.status)}</div>
       <div class="note">${esc(s.category)} · /${esc(s.slug)}</div>
       <div class="note">Orders go to WhatsApp ${esc(fmtWa(s.whatsapp_number))}</div>
@@ -254,14 +270,14 @@ async function viewMy(){
       : `<div class="empty">You don't have a shop yet. Request one below.</div>`}
 
     <h2>Request a new shop</h2>
-    <div class="card"><form id="f-shop">
+    ${!planActive ? `<div class="empty">Activate your plan above to request a shop.</div>` : `<div class="card"><form id="f-shop">
       <label>Shop name<input name="name" required minlength="2" maxlength="80"></label>
       <label>Web address (smartshop.vrisama.in/…)<input name="slug" required pattern="[a-z0-9-]{3,40}" title="3–40 lowercase letters, numbers or dashes"></label>
       <label>Category<select name="category"><option>Grocery</option><option>Fashion</option><option>Electronics</option><option>Bakery &amp; sweets</option><option>Pharmacy &amp; wellness</option><option>Services</option><option>Other</option></select></label>
       <label>Shop WhatsApp number (customer orders will be sent here)<input name="wa" required inputmode="tel" placeholder="98765 43210 or +91 98765 43210"></label>
       <label>Shop photo (front of the shop or signboard)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required></label>
       <img id="photo-preview" class="preview" hidden alt="">
-      <button>Submit for approval</button></form></div>
+      <button>Submit for approval</button></form></div>`}
 
     <h2>Add a product</h2>
     ${approvedShops.length ? `<div class="card"><form id="f-product">
@@ -283,7 +299,19 @@ async function viewMy(){
       ${offers.map(o => `<tr><td>Offer: ${esc(pname(o.product_id))}</td><td>${o.discount_pct}% till ${fmtDate(o.expires_at)}</td><td>${pill(o.status)}</td></tr>`).join('')}
     </table></div>` : `<div class="empty">Nothing submitted yet.</div>`}`;
 
+  const fc = document.getElementById('f-promo');
+  if (fc) fc.onsubmit = async e => {
+    e.preventDefault();
+    const btn = fc.querySelector('button'); btn.disabled = true;
+    const { data, error } = await db.rpc('redeem_promo', { p_code: fc.code.value });
+    btn.disabled = false;
+    if (error) return fail(error, 'Could not apply code');
+    if (data === 'activated') { toast('Plan activated. You can now request your shop.'); return viewMy(); }
+    if (data === 'pending_payment') { toast('Code applied. Payment will be collected by our team.'); return viewMy(); }
+    toast(String(data));
+  };
   const f = document.getElementById('f-shop');
+  if (f) {
   f.name.oninput = () => { if (!f.slug.dataset.touched) f.slug.value = slugify(f.name.value); };
   f.slug.oninput = () => { f.slug.dataset.touched = 1; };
   f.photo.onchange = () => {
@@ -308,6 +336,7 @@ async function viewMy(){
     } catch (err) { fail(err, 'Could not submit shop'); }
     finally { btn.disabled = false; btn.textContent = 'Submit for approval'; }
   };
+  }
   const fp = document.getElementById('f-product');
   if (fp) fp.onsubmit = async e => {
     e.preventDefault();
@@ -327,13 +356,15 @@ async function viewMy(){
 
 // ===== ADMIN =====
 async function viewAdmin(){
-  const [s, p, o, a] = await Promise.all([
+  const [s, p, o, a, c, subs] = await Promise.all([
     db.from('shops').select('id, name, slug, category, whatsapp_number, image_path, created_at').eq('status', 'pending').order('created_at'),
     db.from('products').select('id, name, price, created_at, shops(name)').eq('status', 'pending').order('created_at'),
     db.from('offers').select('id, discount_pct, expires_at, created_at, products(name, shops(name))').eq('status', 'pending').order('created_at'),
     db.from('audit_log').select('action, target_table, created_at').order('created_at', { ascending: false }).limit(20),
+    db.from('promo_codes').select('code, discount_pct, duration_days, max_uses, used_count, expires_at, active, note').order('created_at', { ascending: false }),
+    db.from('subscriptions').select('owner_id, plan_id, amount_inr, promo_code, status, valid_until, created_at, profiles(full_name, phone)').order('created_at', { ascending: false }),
   ]);
-  for (const r of [s, p, o, a]) if (r.error) return fail(r.error, 'Could not load admin data');
+  for (const r of [s, p, o, a, c, subs]) if (r.error) return fail(r.error, 'Could not load admin data');
   const btns = (table, id) => `<div class="row" style="margin-top:8px"><button class="ok" data-act="approve" data-t="${table}" data-id="${id}">Approve</button><button class="no" data-act="reject" data-t="${table}" data-id="${id}">Reject</button></div>`;
   const list = (rows, render) => rows.length ? `<div class="grid">${rows.map(render).join('')}</div>` : `<div class="empty">Nothing waiting.</div>`;
 
@@ -344,10 +375,41 @@ async function viewAdmin(){
     ${list(p.data, x => `<div class="card"><h3>${esc(x.name)}</h3><div class="note">${esc(x.shops?.name)} · ${rupees(x.price)}</div>${btns('products', x.id)}</div>`)}
     <h2>Offers waiting (${o.data.length})</h2>
     ${list(o.data, x => `<div class="card"><h3>${x.discount_pct}% off ${esc(x.products?.name)}</h3><div class="note">${esc(x.products?.shops?.name)} · till ${fmtDate(x.expires_at)}</div>${btns('offers', x.id)}</div>`)}
+    <h2>Offer codes</h2>
+    <div class="card">${c.data.length ? `<table><tr><th>Code</th><th>Discount</th><th>Free/plan days</th><th>Used</th><th>Valid till</th><th></th></tr>
+      ${c.data.map(x => `<tr><td><b>${esc(x.code)}</b>${x.note ? `<div class="note">${esc(x.note)}</div>` : ''}</td><td>${x.discount_pct}%</td><td>${x.duration_days}</td><td>${x.used_count} / ${x.max_uses}</td><td>${x.expires_at ? fmtDate(x.expires_at) : '—'}</td>
+        <td><button class="${x.active ? 'no' : 'ok'}" data-code="${esc(x.code)}" data-on="${x.active ? 0 : 1}">${x.active ? 'Turn off' : 'Turn on'}</button></td></tr>`).join('')}</table>` : `<div class="empty">No codes yet.</div>`}
+      <form id="f-code-new" class="form-grid" style="margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
+        <label>New code<input name="code" required pattern="[A-Za-z0-9-]{4,30}" style="text-transform:uppercase" placeholder="DIWALI100"></label>
+        <label>Discount %<input name="pct" type="number" min="1" max="100" value="100" required></label>
+        <label>Plan days<input name="days" type="number" min="1" max="730" value="90" required></label>
+        <label>Max shops<input name="uses" type="number" min="1" value="10" required></label>
+        <label>Code valid till<input name="until" type="date"></label>
+        <label>Note<input name="note" maxlength="80" placeholder="e.g. Jayanagar pilot"></label>
+        <button>Create code</button></form></div>
+    <h2>Shopkeeper plans (${subs.data.length})</h2>
+    ${subs.data.length ? `<div class="card"><table><tr><th>Shopkeeper</th><th>Plan</th><th>Paid</th><th>Code</th><th>Status</th><th>Valid till</th></tr>
+      ${subs.data.map(x => `<tr><td>${esc(x.profiles?.full_name || x.profiles?.phone || x.owner_id.slice(0, 8))}</td><td>${esc(x.plan_id)}</td><td>${rupees(x.amount_inr)}</td><td>${esc(x.promo_code || '')}</td><td>${pill(x.status)}</td><td>${x.valid_until ? fmtDate(x.valid_until) : '—'}</td></tr>`).join('')}</table></div>` : `<div class="empty">No shopkeeper plans yet.</div>`}
     <h2>Recent activity</h2>
     ${a.data.length ? `<div class="card"><table><tr><th>When</th><th>Action</th><th>Type</th></tr>${a.data.map(x => `<tr><td>${fmtDate(x.created_at)}</td><td>${esc(x.action)}</td><td>${esc(x.target_table)}</td></tr>`).join('')}</table></div>` : `<div class="empty">No activity yet.</div>`}`;
 
+  const fn = document.getElementById('f-code-new');
+  fn.onsubmit = async e => {
+    e.preventDefault();
+    const row = { code: fn.code.value.trim().toUpperCase(), plan_id: 'starter', discount_pct: Number(fn.pct.value), duration_days: Number(fn.days.value),
+      max_uses: Number(fn.uses.value), expires_at: fn.until.value ? new Date(fn.until.value + 'T23:59:59+05:30').toISOString() : null, note: fn.note.value.trim() || null };
+    const { error } = await db.from('promo_codes').insert(row);
+    if (error) return fail(error, error.code === '23505' ? 'That code already exists' : 'Could not create code');
+    toast(`Code ${row.code} created.`); viewAdmin();
+  };
   $app.onclick = async e => {
+    const t = e.target.closest('button[data-code]');
+    if (t) {
+      t.disabled = true;
+      const { error } = await db.from('promo_codes').update({ active: t.dataset.on === '1' }).eq('code', t.dataset.code);
+      if (error) { t.disabled = false; return fail(error, 'Could not update code'); }
+      return viewAdmin();
+    }
     const b = e.target.closest('button[data-act]'); if (!b) return;
     b.disabled = true;
     const { data, error } = await db.rpc(b.dataset.act === 'approve' ? 'approve_item' : 'reject_item', { p_table: b.dataset.t, p_id: b.dataset.id });
