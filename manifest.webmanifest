@@ -1,19 +1,12 @@
 {
   "id": "./",
-  "name": "Vrisama SmartShop Prototype",
+  "name": "Vrisama SmartShop",
   "short_name": "SmartShop",
-  "description": "Vrisama SmartShop v0.2.2 interactive demonstration; not for live customer transactions.",
-  "start_url": "./#/discover",
+  "description": "Local shops online. Browse products and offers, order on WhatsApp.",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f4f7f4",
   "theme_color": "#102c35",
-  "icons": [
-    {
-      "src": "./assets/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    }
-  ]
+  "icons": [{ "src": "./assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
 }
