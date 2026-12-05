@@ -81,7 +81,13 @@ async function loadProfile(){
   if (error) return fail(error, 'Could not load profile');
   profile = data;
 }
-db.auth.onAuthStateChange(async (_e, s) => { session = s; await loadProfile(); route(); });
+// Never await Supabase calls inside this callback (it holds the auth lock and would freeze the page);
+// defer the work instead. INITIAL_SESSION fires on page load, so this also starts the app.
+db.auth.onAuthStateChange((event, s) => {
+  session = s;
+  if (event === 'TOKEN_REFRESHED') return;
+  setTimeout(async () => { await loadProfile(); route(); }, 0);
+});
 
 // ===== NAV + ROUTER =====
 function renderNav(current){
@@ -304,7 +310,7 @@ async function viewAdmin(){
 }
 
 // ===== START =====
-(async () => { const { data } = await db.auth.getSession(); session = data.session; await loadProfile(); route(); })();
+// The app starts from the INITIAL_SESSION auth event above.
 </script>
 </body>
 </html>
