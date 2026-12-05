@@ -2,69 +2,199 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Vrisama SmartShop • Live pilot</title>
-<meta name="description" content="Vrisama SmartShop pilot connected to Supabase.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vrisama SmartShop · Local shops, ordered on WhatsApp</title>
+<meta name="description" content="Discover local shops, browse products and offers, and order directly on WhatsApp. Powered by Vrisama.">
 <link rel="icon" href="assets/icon.svg">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#102c35">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--ink:#17323a;--brand:#102c35;--accent:#1f8a70;--muted:#5d7379;--bg:#f4f7f4;--card:#fff;--line:#dde6e3;--warn:#b45309;--bad:#b91c1c;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg)}
-*{box-sizing:border-box}body{margin:0}[hidden]{display:none!important}
-header{background:var(--brand);color:#fff;padding:14px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-header .logo{display:flex;align-items:center;gap:10px;font-weight:700;text-decoration:none;color:#fff}
-header .logo small{display:block;font-size:10px;letter-spacing:2px;opacity:.7;font-weight:600}
-nav{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
-nav a{color:#fff;text-decoration:none;padding:7px 12px;border-radius:999px;font-size:14px;opacity:.85}
-nav a.on,nav a:hover{background:rgba(255,255,255,.14);opacity:1}
-main{max-width:980px;margin:0 auto;padding:20px 16px 60px}
-h1{font-size:24px;margin:4px 0 6px}h2{font-size:19px;margin:22px 0 10px}h3{margin:0 0 6px;font-size:16px}
-p.sub{color:var(--muted);margin:0 0 16px}
-.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
-.card a{color:inherit}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.spread{justify-content:space-between}
-.pill{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:#e7f3ef;color:var(--accent);text-transform:capitalize}
-.pill.pending{background:#fef3c7;color:var(--warn)}.pill.rejected,.pill.suspended{background:#fee2e2;color:var(--bad)}
-.price{font-weight:700}.strike{text-decoration:line-through;color:var(--muted);font-weight:400;margin-right:6px}
-.offer{background:#fff7e6;border:1px dashed #f0b44c;border-radius:10px;padding:6px 10px;font-size:13px;margin-top:6px}
-button,.btn{font:inherit;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:var(--brand);color:#fff;text-decoration:none;display:inline-block}
-button.ghost{background:#eef3f1;color:var(--ink)}button.ok{background:var(--accent)}button.no{background:#fde2e2;color:var(--bad)}
-button:disabled{opacity:.5;cursor:not-allowed}
-form{display:grid;gap:10px}
-label{font-size:13px;font-weight:600;display:grid;gap:4px}
-input,select{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;width:100%}
-.qty{display:flex;align-items:center;gap:6px}.qty button{padding:4px 10px}
-.cartbar{position:sticky;bottom:12px;margin-top:16px;background:var(--brand);color:#fff;border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.cartbar .btn{background:#25d366;color:#08331c;font-weight:700}
-.empty{color:var(--muted);padding:16px;text-align:center;border:1px dashed var(--line);border-radius:14px}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;max-width:90vw}
-.toast.show{opacity:1}
-table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:6px;border-bottom:1px solid var(--line)}
-.note{font-size:12px;color:var(--muted)}
-.plan{border-color:#f0b44c;background:#fffaf0;margin-bottom:14px}.plan.ok-plan{border-color:#bfe3d6;background:#f1faf6}
-.form-grid{display:grid;gap:10px}
-.thumb{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:#e9efed;display:block;margin-bottom:10px}
-.thumb.ph{display:flex;align-items:center;justify-content:center;font-size:34px}
-.banner{width:100%;max-height:260px;object-fit:cover;border-radius:14px;margin:6px 0 10px;display:block}
-.preview{max-width:220px;border-radius:10px;margin-top:6px}
+:root{--ink:#17323a;--deep:#102c35;--deep2:#153b40;--lime:#bdefa9;--lime-ink:#17372c;--muted:#6a8280;--line:#e0ebe7;--bg:#f4f7f4;--card:#fff;--wa:#25d366;--warn:#89571c;--bad:#a23c39;
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);font-synthesis:none}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh}[hidden]{display:none!important}
+button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.55}a{color:inherit;text-decoration:none}
+:focus-visible{outline:3px solid #14ab91;outline-offset:2px}
+
+/* ---------- Layout ---------- */
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh;background:linear-gradient(90deg,var(--deep) 248px,var(--bg) 248px)}
+.sidebar{background:var(--deep);color:#d0e7e1;padding:26px 15px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:22px}
+.logo{display:flex;gap:12px;align-items:center;padding:3px 10px;color:#fff}
+.logo-mark{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:var(--lime);color:#19362a;font-size:22px;font-weight:900;box-shadow:0 8px 30px #071b1c80;flex:none}
+.logo small{display:block;font-size:10.5px;letter-spacing:2.2px;color:#a7c7c3;font-weight:800;margin-bottom:2px}
+.logo strong{font-size:18px;letter-spacing:-.6px}
+.side-label{text-transform:uppercase;letter-spacing:1.8px;font-size:10px;color:#8baaa7;padding:0 12px;margin:4px 0 -10px}
+.nav{display:grid;gap:6px}
+.nav a{border-radius:13px;padding:12px 14px;display:flex;gap:12px;align-items:center;font-weight:650;font-size:13.5px;transition:.17s;color:#afc9c4}
+.nav a.active,.nav a:hover{background:#22505a;color:#fff}.nav .ni{width:22px;font-size:17px;text-align:center}
+.nav .badge{margin-left:auto;background:#f6c453;color:#3b2a06;border-radius:20px;font-size:10.5px;font-weight:800;padding:2px 7px}
+.sidebar-foot{margin-top:auto;background:#19404a;border:1px solid #35616a;border-radius:16px;padding:14px;font-size:12px;line-height:1.6;color:#b9d9d6}
+.sidebar-foot b{display:block;color:#e4f8d8;font-size:12px;margin-bottom:3px}
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{min-height:78px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:12px clamp(18px,4vw,56px);gap:14px;position:sticky;top:0;z-index:5}
+.topbar .tb-logo{display:none}
+.topbar h1{font-size:19px;letter-spacing:-.7px;margin:0;color:#142e36}.topbar p{font-size:12px;color:#6e8588;margin:4px 0 0}
+.top-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.chip{border:1px solid #d3e5dc;background:#f1f9ee;color:#2b6958;border-radius:100px;padding:6px 11px;font-size:11px;font-weight:750;white-space:nowrap}
+.tag{background:#fff3d9;color:var(--warn);border-radius:20px;padding:6px 10px;font-size:11px;font-weight:800;white-space:nowrap}
+.content{width:100%;max-width:1240px;margin:0 auto;padding:28px clamp(18px,4vw,56px) 90px}
+
+/* ---------- Building blocks ---------- */
+.hero{min-height:250px;border-radius:26px;background:linear-gradient(117deg,#122e38 1%,#1a4f4b 68%,#326a51);color:#fff;padding:36px 40px;display:flex;justify-content:space-between;align-items:center;gap:24px;overflow:hidden;position:relative}
+.hero:after{content:"";position:absolute;border:1px solid #ffffff2e;width:330px;height:330px;border-radius:50%;right:-60px;top:-160px;box-shadow:0 0 0 50px #ffffff0a,0 0 0 100px #ffffff08;pointer-events:none}
+.hero .eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:2px;font-weight:800;color:#b6edac}
+.hero h2{font-size:clamp(28px,4vw,44px);margin:10px 0;letter-spacing:-1.8px;line-height:1.08;max-width:620px}
+.hero p{color:#c8e4d8;max-width:540px;font-size:14.5px;line-height:1.65;margin:12px 0 22px}
+.hero-art{flex:0 0 200px;display:flex;justify-content:center;align-items:center;position:relative;z-index:1;font-size:104px;transform:rotate(-7deg);filter:drop-shadow(0 18px 20px #001a2480)}
+.hero-stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.hero-stats span{background:#ffffff14;border:1px solid #ffffff24;border-radius:12px;padding:8px 12px;font-size:12px;color:#d9efe6}.hero-stats b{color:#fff;font-size:15px;margin-right:4px}
+.btn{border:0;border-radius:12px;padding:11px 17px;font-size:13px;font-weight:800;background:#e7eee8;color:#193938;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;transition:.15s}
+.btn.primary{background:var(--lime);color:var(--lime-ink)}.btn.dark{background:var(--deep2);color:#fff}.btn.outline{border:1px solid #bfd2ca;background:#fff;color:#22494a}
+.btn.ghost-w{background:#ffffff1c;color:#fff;border:1px solid #ffffff38}.btn.danger{background:#ffe8e7;color:var(--bad)}.btn.ok{background:#1f8a70;color:#fff}
+.btn.wa{background:var(--wa);color:#083a1e;width:100%}.btn.small{padding:7px 11px;font-size:11.5px;min-height:32px;border-radius:10px}.btn.block{width:100%}
+.btn:hover:not(:disabled){filter:brightness(.97);transform:translateY(-1px)}
+.section-title{display:flex;justify-content:space-between;align-items:flex-end;margin:32px 0 15px;gap:12px;flex-wrap:wrap}
+.section-title h2{font-size:22px;margin:0;letter-spacing:-.75px}.section-title p{font-size:12.5px;color:#688080;margin:5px 0 0}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.card,.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 5px 22px #17332907}
+.panel{padding:24px}.panel h3{margin:0 0 6px;font-size:18px;letter-spacing:-.4px}.panel .lead{color:var(--muted);font-size:13px;line-height:1.6;margin:0 0 16px}
+.panel + .panel{margin-top:18px}
+.muted{color:var(--muted);font-size:12.5px;line-height:1.6}
+.note{border:1px solid #dce9e5;border-radius:15px;background:#edf7f1;padding:13px 16px;color:#3c675d;font-size:12.5px;line-height:1.6}
+.note.warning{background:#fff8e9;border-color:#f3dfbb;color:#76552b}
+.empty{color:var(--muted);padding:28px 18px;text-align:center;border:1.5px dashed #d5e3de;border-radius:18px;background:#fbfdfc;font-size:13px;line-height:1.6}
+.empty .e-icon{font-size:34px;display:block;margin-bottom:6px}
+.status{display:inline-block;font-size:10.5px;font-weight:800;padding:4px 9px;border-radius:999px;background:#e5f5ec;color:#1f7a5e;text-transform:capitalize;letter-spacing:.2px}
+.status.pending,.status.pending_payment{background:#fff3d9;color:var(--warn)}.status.rejected,.status.suspended,.status.expired{background:#ffe8e7;color:var(--bad)}
+
+/* ---------- Shop cards ---------- */
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.search{flex:1;min-width:220px;position:relative}.search input{width:100%;border:1px solid #d6e4df;background:#fff;border-radius:14px;padding:12px 14px 12px 40px;font-size:14px}
+.search:before{content:"🔍";position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:14px;opacity:.6}
+.cats{display:flex;gap:7px;flex-wrap:wrap}.cats button{border:1px solid #d6e4df;background:#fff;color:#3b5f5a;border-radius:999px;padding:8px 13px;font-size:12px;font-weight:700}
+.cats button.on{background:var(--deep2);border-color:var(--deep2);color:#fff}
+.shop-card{display:flex;flex-direction:column;transition:.18s}.shop-card:hover{transform:translateY(-3px);box-shadow:0 14px 34px #1733291a}
+.cover{height:160px;display:flex;align-items:flex-start;justify-content:space-between;padding:18px 22px;position:relative;overflow:hidden}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cover .shade{position:absolute;inset:0;background:linear-gradient(180deg,#0000 45%,#0007)}
+.cover .ci{font-size:78px;position:absolute;right:26px;bottom:14px;filter:drop-shadow(0 12px 13px #23332925)}
+.bubble{position:relative;z-index:1;background:#ffffffd9;border:1px solid #ffffffb0;color:#365a4e;padding:7px 11px;border-radius:20px;font-size:11px;font-weight:800;backdrop-filter:blur(6px)}
+.shop-body{padding:20px 22px 22px;display:flex;flex-direction:column;flex:1}.shop-body h3{font-size:19px;margin:0 0 6px;letter-spacing:-.5px}
+.meta{display:flex;gap:8px;align-items:center;margin:10px 0 16px;flex-wrap:wrap}.meta span{font-size:11px;background:#f3f8f5;color:#54756a;border-radius:8px;padding:5px 8px;font-weight:600}
+.shop-body .btn{margin-top:auto;align-self:flex-start}
+
+/* category palettes */
+.c-grocery{background:linear-gradient(115deg,#dfeadd,#f0f7e3)}.c-fashion{background:linear-gradient(120deg,#f7dfd9,#f2e9f5)}
+.c-electronics{background:linear-gradient(120deg,#dde7f7,#e9f3fb)}.c-bakery{background:linear-gradient(120deg,#fbe6d2,#fdf3e3)}
+.c-pharmacy{background:linear-gradient(120deg,#d9efec,#ecf8f4)}.c-services{background:linear-gradient(120deg,#e6e2f6,#f1edf9)}.c-other{background:linear-gradient(120deg,#e9eee9,#f5f7ef)}
+
+/* ---------- Storefront ---------- */
+.back{color:#567e72;font-size:12.5px;font-weight:800;display:inline-flex;gap:6px;margin-bottom:14px}
+.store-hero{border-radius:24px;overflow:hidden;position:relative;min-height:220px;display:flex;align-items:flex-end;margin-bottom:24px}
+.store-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.store-hero .shade{position:absolute;inset:0;background:linear-gradient(180deg,#0000 20%,#0b2129dd)}
+.store-hero .ci{position:absolute;right:40px;top:30px;font-size:110px;filter:drop-shadow(0 18px 20px #23332930)}
+.store-hero .info{position:relative;z-index:1;padding:26px 30px;color:#fff;width:100%}
+.store-hero.noimg .info{color:var(--ink)}.store-hero.noimg .shade{background:none}
+.store-hero h2{font-size:clamp(26px,3.6vw,38px);margin:8px 0 6px;letter-spacing:-1.2px}
+.store-hero .wa-line{font-size:13px;opacity:.9}
+.store-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:22px;align-items:start}
+.products{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.product{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 4px 16px #17332906}
+.p-art{height:120px;display:grid;place-items:center;font-size:54px;position:relative}
+.p-art .off{position:absolute;top:10px;left:10px;background:#f6c453;color:#3b2a06;font-size:11px;font-weight:900;border-radius:8px;padding:4px 8px}
+.p-info{padding:14px;display:flex;flex-direction:column;flex:1}.p-info h4{font-size:13.5px;margin:0 0 4px;line-height:1.4;min-height:38px}
+.price{font-size:18px;font-weight:850;color:#193f38;margin:4px 0 2px}.price s{font-size:12.5px;color:#8aa09c;font-weight:600;margin-right:6px}
+.until{font-size:11px;color:#8b6a2e;margin-bottom:10px}
+.stepper{margin-top:auto;display:flex;align-items:center;justify-content:space-between;background:#f2f7f4;border-radius:12px;padding:4px}
+.stepper button{border:0;background:#fff;border-radius:9px;width:34px;height:32px;font-size:17px;font-weight:800;color:#1f4a45;box-shadow:0 1px 3px #0000000f}
+.stepper b{font-size:14px}
+.add{margin-top:auto}
+.cart{position:sticky;top:100px;padding:20px}.cart h3{margin:0 0 4px;font-size:17px}
+.cart-row{display:flex;gap:10px;justify-content:space-between;padding:11px 0;border-bottom:1px solid #edf1ef;align-items:center;font-size:13px}
+.cart-row small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
+.cart-total{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0;font-weight:800}.cart-total span:last-child{font-size:20px;color:#193f38}
+.mobile-bar{display:none}
+
+/* ---------- Forms & tables ---------- */
+form{display:grid;gap:12px}
+.form-2{grid-template-columns:repeat(2,minmax(0,1fr))}.form-2 .full{grid-column:1/-1}
+label{font-size:12.5px;font-weight:700;display:grid;gap:6px;color:#2c4a4c}
+input,select{padding:11px 12px;border:1px solid #d6e4df;border-radius:12px;background:#fff;width:100%;font-size:14px;color:var(--ink)}
+input[type=file]{padding:9px;background:#f8fbf9}
+.hint{font-size:11.5px;color:var(--muted);font-weight:500}
+.preview{max-width:240px;border-radius:12px;border:1px solid var(--line)}
+.inline{display:flex;gap:8px;flex-wrap:wrap}.inline input{flex:1;min-width:160px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}td,th{text-align:left;padding:10px 8px;border-bottom:1px solid #edf1ef;vertical-align:middle}th{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:#7d9491}
+.tbl-wrap{overflow-x:auto}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:6px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px 18px}.stat b{display:block;font-size:26px;letter-spacing:-1px;color:#173c3a}.stat span{font-size:12px;color:var(--muted)}
+.stat.hot{background:#fff8e9;border-color:#f3dfbb}
+.review{display:flex;flex-direction:column}.review .r-body{padding:16px 18px;display:flex;flex-direction:column;gap:4px;flex:1}
+.review .r-body h4{margin:0;font-size:15px}.review .actions{display:flex;gap:8px;padding:0 18px 18px}
+.review .cover{height:120px}
+.plan-card{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap;border-radius:20px;padding:20px 22px;margin-bottom:6px}
+.plan-card.need{background:linear-gradient(117deg,#122e38,#1a4f4b);color:#fff}.plan-card.need .muted{color:#c8e4d8}
+.plan-card.have{background:#edf7f1;border:1px solid #cfe7da}
+.plan-card h3{margin:0 0 4px;font-size:17px}.plan-card .price-big{font-size:26px;font-weight:900;letter-spacing:-1px}
+.plan-card form{display:flex;gap:8px;flex-wrap:wrap}.plan-card input{min-width:180px;text-transform:uppercase;border:0}
+.login-wrap{display:grid;grid-template-columns:1.1fr 1fr;gap:22px;align-items:stretch}
+.login-side{border-radius:24px;background:linear-gradient(140deg,#122e38,#1a4f4b 70%,#326a51);color:#fff;padding:32px;display:flex;flex-direction:column;justify-content:center}
+.login-side h2{font-size:30px;letter-spacing:-1.2px;margin:6px 0 10px}.login-side li{margin:8px 0;color:#d4ebe2;font-size:14px}.login-side ul{padding-left:18px}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,10px);background:#0f2a31;color:#fff;padding:12px 18px;border-radius:12px;font-size:13.5px;opacity:0;transition:.25s;pointer-events:none;max-width:92vw;z-index:50;box-shadow:0 10px 30px #0004}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.skeleton{height:120px;border-radius:20px;background:linear-gradient(90deg,#eef3f0,#f7faf8,#eef3f0);background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.footer{margin-top:40px;text-align:center;font-size:11.5px;color:#8aa09c}
+
+/* ---------- Responsive ---------- */
+@media (max-width:1100px){.products{grid-template-columns:repeat(2,minmax(0,1fr))}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){
+  .app{grid-template-columns:1fr;background:var(--bg)}
+  .sidebar{position:fixed;inset:auto 0 0 0;height:auto;flex-direction:row;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:20;gap:0;border-top:1px solid #23505a}
+  .sidebar .logo,.sidebar .side-label,.sidebar-foot{display:none}
+  .nav{grid-auto-flow:column;grid-auto-columns:1fr;width:100%;gap:2px}
+  .nav a{flex-direction:column;gap:3px;padding:7px 4px;font-size:10.5px;text-align:center;border-radius:10px}.nav .ni{font-size:19px;width:auto}.nav .badge{position:absolute;margin:0 0 0 22px;top:4px}.nav a{position:relative}
+  .topbar{min-height:64px}.topbar .tb-logo{display:grid;width:36px;height:36px;border-radius:12px;font-size:18px}.topbar .tb-left{display:flex;gap:12px;align-items:center}
+  .topbar p{display:none}.top-right .chip.email{display:none}
+  .content{padding-bottom:150px}
+  .hero{padding:28px 24px;min-height:0}.hero-art{display:none}
+  .grid2,.grid3,.login-wrap,.form-2{grid-template-columns:1fr}
+  .store-layout{grid-template-columns:1fr}.cart{display:none}
+  .mobile-bar{display:flex;position:fixed;left:10px;right:10px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:15;background:var(--deep);color:#fff;border-radius:16px;padding:10px 10px 10px 16px;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 12px 30px #0005}
+  .mobile-bar .btn{width:auto;padding:10px 14px}
+  .store-hero .ci{font-size:80px;right:20px;top:20px}
+  .login-side{display:none}
+}
+@media (max-width:520px){.products{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.p-art{height:96px;font-size:44px}.p-info{padding:11px}.stats{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
-<header>
-  <a class="logo" href="#/"><img src="assets/icon.svg" width="30" height="30" alt=""><span><small>VRISAMA</small>SmartShop</span></a>
-  <nav id="nav"></nav>
-</header>
-<main id="app"><p class="sub">Loading…</p></main>
-<div class="toast" id="toast"></div>
+<div class="app">
+  <aside class="sidebar">
+    <a class="logo" href="#/"><span class="logo-mark">V</span><span><small>VRISAMA</small><strong>SmartShop</strong></span></a>
+    <div class="side-label">Marketplace</div>
+    <nav class="nav" id="nav"></nav>
+    <div class="sidebar-foot"><b>Safe by design</b>Only approved shops and products go live. Orders go straight to each shop's WhatsApp.</div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="tb-left"><a href="#/" class="logo-mark tb-logo">V</a><div><h1 id="t-title">SmartShop</h1><p id="t-sub"></p></div></div>
+      <div class="top-right" id="t-right"></div>
+    </header>
+    <main class="content" id="app"><div class="skeleton"></div></main>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 // ===== CONFIG (publishable key is safe in the browser; Row Level Security protects the data) =====
 const SUPABASE_URL = 'https://zujlajyakkddydaydqhg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_nTiFaYQHVBSboK_uzxOtkQ_BCurnPES';
-// Login links come back as ".../app.html#access_token=..." (older links: "#/my#access_token=...").
+// Login links come back as "...#access_token=..." (older links: "#/my#access_token=...").
 // Keep only the token part so Supabase can read it, and remember to open "My shops" afterwards.
 let goAfterLogin = null;
 (() => {
@@ -75,24 +205,22 @@ let goAfterLogin = null;
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // ===== STATE =====
-let session = null, profile = null;
-const cart = {}; // productId -> qty (current shop only)
-let cartShopId = null;
+let session = null, profile = null, pendingCount = 0;
+const cart = {}; let cartShopId = null;
+const ui = { q: '', cat: 'All' };
 
 // ===== HELPERS =====
 const $app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rupees = n => n == null ? '' : '₹' + Number(n).toLocaleString('en-IN', {maximumFractionDigits: 2});
-const pill = s => `<span class="pill ${esc(s)}">${esc(s)}</span>`;
+const status = s => `<span class="status ${esc(s)}">${esc(String(s).replace('_', ' '))}</span>`;
 const fmtDate = d => new Date(d).toLocaleString('en-IN', {timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short'});
-function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3200);}
+const fmtDay = d => new Date(d).toLocaleDateString('en-IN', {timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric'});
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3600);}
 function fail(error, what){console.error(error);toast(`${what}: ${error.message || error}`);}
 const imgUrl = path => path ? db.storage.from('shop-images').getPublicUrl(path).data.publicUrl : '';
-const thumb = (path, alt) => path ? `<img class="thumb" src="${esc(imgUrl(path))}" alt="${esc(alt)}" loading="lazy">` : `<div class="thumb ph">🏬</div>`;
 const fmtWa = n => n ? '+' + String(n).replace(/^(\d{2})(\d{5})(\d+)$/, '$1 $2 $3') : '';
-// Accept 10-digit Indian numbers (adds 91), or full numbers with country code; strips spaces, +, dashes.
 const normWa = v => { const d = String(v).replace(/\D/g, ''); return d.length === 10 ? '91' + d : d; };
-// Shrink photos in the browser before upload (max 1200px, JPEG), so uploads are fast and under 2 MB.
 async function shrinkImage(file){
   const img = await createImageBitmap(file);
   const scale = Math.min(1, 1200 / Math.max(img.width, img.height));
@@ -101,17 +229,57 @@ async function shrinkImage(file){
   return await new Promise(r => c.toBlob(r, 'image/jpeg', 0.82));
 }
 const slugify = s => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);
+const CATS = {
+  'Grocery': ['c-grocery', '🛒', ['🥫','🍚','🧂','🫘','🥛','🍪']],
+  'Fashion': ['c-fashion', '🧵', ['👗','👕','🧣','👜','👟','🥻']],
+  'Electronics': ['c-electronics', '📱', ['🔌','🎧','💡','🔋','📺','⌚']],
+  'Bakery & sweets': ['c-bakery', '🧁', ['🍰','🥐','🍩','🍪','🎂','🍬']],
+  'Pharmacy & wellness': ['c-pharmacy', '💊', ['🩹','🧴','🌿','🩺','💧','🧼']],
+  'Services': ['c-services', '🛠️', ['✨','📘','🧰','💼','🎓','🔧']],
+  'Other': ['c-other', '🏬', ['📦','🎁','🛍️','🏷️','⭐','📦']],
+};
+const cat = c => CATS[c] || CATS.Other;
+const coverHtml = (s, extraCls = '') => s.image_path
+  ? `<div class="cover ${extraCls}"><img src="${esc(imgUrl(s.image_path))}" alt="${esc(s.name)}" loading="lazy"><div class="shade"></div><span class="bubble">${esc(s.category)}</span></div>`
+  : `<div class="cover ${cat(s.category)[0]} ${extraCls}"><span class="bubble">${esc(s.category)}</span><span class="ci">${cat(s.category)[1]}</span></div>`;
+// Pick a picture from the product name; fall back to the shop's category icon.
+const PRODUCT_ICONS = [
+  [/rice|atta|flour|wheat|grain/i,'🍚'],[/dal|lentil|bean|rajma|chana/i,'🫘'],[/oil|ghee/i,'🫒'],[/milk|curd|dahi|paneer|butter/i,'🥛'],
+  [/biscuit|cookie/i,'🍪'],[/salt|masala|spice|chilli|pepper/i,'🧂'],[/sugar|sweet|candy|chocolate|laddu/i,'🍬'],[/tea|chai|coffee/i,'☕'],
+  [/bread|bun|pav/i,'🍞'],[/egg/i,'🥚'],[/apple|fruit/i,'🍎'],[/banana/i,'🍌'],[/onion/i,'🧅'],[/tomato/i,'🍅'],[/potato/i,'🥔'],[/veg|vegetable/i,'🥬'],
+  [/soap|shampoo|detergent|wash/i,'🧼'],[/water|juice|drink/i,'🧃'],[/snack|chips|namkeen/i,'🥨'],
+  [/saree|sari/i,'🥻'],[/shirt|t-shirt|kurta|top/i,'👕'],[/dress|gown|lehenga/i,'👗'],[/jean|pant|trouser/i,'👖'],[/shoe|sandal|chappal|slipper/i,'👟'],[/bag|purse/i,'👜'],[/dupatta|scarf|shawl/i,'🧣'],
+  [/cake/i,'🎂'],[/cupcake|muffin/i,'🧁'],[/croissant|puff/i,'🥐'],[/donut|doughnut/i,'🍩'],
+  [/phone|mobile/i,'📱'],[/charger|cable|plug/i,'🔌'],[/headphone|earphone|earbud/i,'🎧'],[/bulb|light|lamp/i,'💡'],[/battery/i,'🔋'],[/tv|television/i,'📺'],[/watch/i,'⌚'],
+  [/tablet|medicine|syrup|capsule/i,'💊'],[/bandage/i,'🩹'],[/cream|lotion/i,'🧴'],
+  [/azure|cloud|aws|gcp/i,'☁️'],[/training|course|class|coaching|workshop|lesson/i,'🎓'],[/repair|service|fix/i,'🔧'],[/book/i,'📘'],
+];
+const productArt = (category, name) => (PRODUCT_ICONS.find(([re]) => re.test(name)) || [0, cat(category)[1]])[1];
+const productTint = ['#e7f0e6','#fcecdc','#e9e9f5','#ecf4f5','#fce8eb','#f7f0df'];
+const emptyBox = (icon, text) => `<div class="empty"><span class="e-icon">${icon}</span>${text}</div>`;
+function setTop(title, sub = ''){
+  document.getElementById('t-title').textContent = title;
+  document.getElementById('t-sub').textContent = sub;
+  const right = [];
+  if (session) right.push(`<span class="chip email">${esc(session.user.email || session.user.phone)}</span>`);
+  if (profile?.is_admin) right.push(`<span class="tag">Admin</span>`);
+  if (!session && !location.hash.startsWith('#/login')) right.push(`<a class="btn small dark" href="#/login">Open your shop</a>`);
+  document.getElementById('t-right').innerHTML = right.join('');
+}
 
 // ===== AUTH =====
 async function loadProfile(){
-  profile = null;
+  profile = null; pendingCount = 0;
   if (!session) return;
   const { data, error } = await db.from('profiles').select('id, full_name, phone, is_admin').eq('id', session.user.id).maybeSingle();
   if (error) return fail(error, 'Could not load profile');
   profile = data;
+  if (profile?.is_admin) {
+    const counts = await Promise.all(['shops', 'products', 'offers'].map(t => db.from(t).select('id', { count: 'exact', head: true }).eq('status', 'pending')));
+    pendingCount = counts.reduce((s, r) => s + (r.count || 0), 0);
+  }
 }
-// Never await Supabase calls inside this callback (it holds the auth lock and would freeze the page);
-// defer the work instead. INITIAL_SESSION fires on page load, so this also starts the app.
+// Never await Supabase calls inside this callback (it holds the auth lock and would freeze the page).
 db.auth.onAuthStateChange((event, s) => {
   session = s;
   if (event === 'TOKEN_REFRESHED') return;
@@ -124,18 +292,22 @@ db.auth.onAuthStateChange((event, s) => {
 
 // ===== NAV + ROUTER =====
 function renderNav(current){
-  const links = [['#/', 'Explore', 'explore']];
-  if (session) links.push(['#/my', 'My shops', 'my']);
-  if (profile?.is_admin) links.push(['#/admin', 'Admin', 'admin']);
-  links.push(session ? ['#/logout', 'Log out', 'logout'] : ['#/login', 'Shopkeeper login', 'login']);
-  document.getElementById('nav').innerHTML = links.map(([h, t, k]) => `<a href="${h}" class="${k===current?'on':''}">${t}</a>`).join('');
+  const links = [['#/', '🏬', 'Explore', 'explore']];
+  if (session) links.push(['#/my', '🧑‍💼', 'My shops', 'my']);
+  if (profile?.is_admin) links.push(['#/admin', '🛡️', 'Admin', 'admin', pendingCount]);
+  links.push(session ? ['#/logout', '🚪', 'Log out', 'logout'] : ['#/login', '🔑', 'Shopkeeper login', 'login']);
+  document.getElementById('nav').innerHTML = links.map(([h, i, t, k, b]) =>
+    `<a href="${h}" class="${k === current ? 'active' : ''}"><span class="ni">${i}</span><span>${t}</span>${b ? `<span class="badge">${b}</span>` : ''}</a>`).join('');
 }
 async function route(){
   const parts = (location.hash || '#/').slice(2).split('/');
   const page = parts[0] || 'explore';
   renderNav(page === 'shop' ? 'explore' : page);
+  $app.onclick = null; $app.oninput = null;
+  document.querySelector('.mobile-bar')?.remove();
+  window.scrollTo(0, 0);
   try {
-    if (page === 'shop') return await viewShop(parts[1]);
+    if (page === 'shop') return await viewShop(decodeURIComponent(parts[1] || ''));
     if (page === 'login') return viewLogin();
     if (page === 'logout') { await db.auth.signOut(); location.hash = '#/'; return; }
     if (page === 'my') return session ? await viewMy() : (location.hash = '#/login');
@@ -147,56 +319,136 @@ window.addEventListener('hashchange', route);
 
 // ===== CUSTOMER: EXPLORE =====
 async function viewExplore(){
-  const { data: shops, error } = await db.from('shops').select('id, slug, name, category, image_path').eq('status', 'approved').order('name');
+  setTop('Discover SmartShop', 'Local shops, ordered on WhatsApp.');
+  const [{ data: shops, error }, { data: prods }] = await Promise.all([
+    db.from('shops').select('id, slug, name, category, image_path, whatsapp_number').eq('status', 'approved').order('name'),
+    db.from('products').select('shop_id').eq('status', 'approved'),
+  ]);
   if (error) return fail(error, 'Could not load shops');
-  $app.innerHTML = `<h1>Shops near you</h1><p class="sub">Browse products and offers, then order directly on WhatsApp.</p>
-    ${shops.length ? `<div class="grid">${shops.map(s => `<a class="card" href="#/shop/${esc(s.slug)}" style="text-decoration:none">${thumb(s.image_path, s.name)}<h3>${esc(s.name)}</h3><span class="pill">${esc(s.category)}</span></a>`).join('')}</div>`
-      : `<div class="empty">No shops are live yet. Shopkeepers can log in and request a shop.</div>`}`;
+  const pc = {}; (prods || []).forEach(p => pc[p.shop_id] = (pc[p.shop_id] || 0) + 1);
+  const cats = ['All', ...new Set(shops.map(s => s.category))];
+
+  $app.innerHTML = `
+    <section class="hero">
+      <div style="position:relative;z-index:1">
+        <div class="eyebrow">Vrisama · Smart commerce</div>
+        <h2>Every local shop deserves a digital storefront.</h2>
+        <p>Browse products and offers from shops near you, then send your order straight to the shop on WhatsApp. No app, no checkout, no hassle.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <a class="btn primary" href="#shops" id="go-shops">Browse shops ↓</a>
+          <a class="btn ghost-w" href="${session ? '#/my' : '#/login'}">${session ? 'Manage my shops' : 'Open your shop'} →</a>
+        </div>
+        <div class="hero-stats"><span><b>${shops.length}</b>live shop${shops.length === 1 ? '' : 's'}</span><span><b>${(prods || []).length}</b>products</span><span>💬 Orders on WhatsApp</span></div>
+      </div>
+      <div class="hero-art" aria-hidden="true">🏪</div>
+    </section>
+
+    <div class="section-title" id="shops"><div><h2>Shops near you</h2><p>Tap a shop to see its products and offers.</p></div></div>
+    ${shops.length ? `
+      <div class="toolbar">
+        <div class="search"><input id="q" placeholder="Search shops or categories" value="${esc(ui.q)}" aria-label="Search shops"></div>
+        ${cats.length > 2 ? `<div class="cats">${cats.map(c => `<button data-cat="${esc(c)}" class="${c === ui.cat ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>` : ''}
+      </div>
+      <div class="grid2" id="shop-grid"></div>`
+      : emptyBox('🌱', `No shops are live yet.<br>Shopkeepers can <a href="#/login" style="text-decoration:underline">log in</a> and request their shop.`)}
+    <div class="footer">Vrisama SmartShop · Orders and payments happen directly between you and the shop.</div>`;
+
+  const draw = () => {
+    const grid = document.getElementById('shop-grid'); if (!grid) return;
+    const q = ui.q.trim().toLowerCase();
+    const list = shops.filter(s => (ui.cat === 'All' || s.category === ui.cat) && (!q || s.name.toLowerCase().includes(q) || s.category.toLowerCase().includes(q)));
+    grid.innerHTML = list.length ? list.map(s => `
+      <a class="card shop-card" href="#/shop/${esc(s.slug)}">
+        ${coverHtml(s)}
+        <div class="shop-body">
+          <h3>${esc(s.name)}</h3>
+          <div class="muted">💬 Orders on WhatsApp ${esc(fmtWa(s.whatsapp_number))}</div>
+          <div class="meta"><span>${pc[s.id] || 0} product${pc[s.id] === 1 ? '' : 's'}</span><span>${esc(s.category)}</span></div>
+          <span class="btn dark">View storefront →</span>
+        </div>
+      </a>`).join('') : `<div style="grid-column:1/-1">${emptyBox('🔍', 'No shops match your search.')}</div>`;
+  };
+  draw();
+  $app.oninput = e => { if (e.target.id === 'q') { ui.q = e.target.value; draw(); } };
+  $app.onclick = e => {
+    const b = e.target.closest('[data-cat]'); if (b) { ui.cat = b.dataset.cat; document.querySelectorAll('[data-cat]').forEach(x => x.classList.toggle('on', x === b)); draw(); }
+    if (e.target.id === 'go-shops') { e.preventDefault(); document.getElementById('shops').scrollIntoView({ behavior: 'smooth' }); }
+  };
 }
 
 // ===== CUSTOMER: SHOP + CART =====
 async function viewShop(slug){
   const { data: shop, error } = await db.from('shops').select('id, name, category, whatsapp_number, status, image_path').eq('slug', slug).maybeSingle();
   if (error) return fail(error, 'Could not load shop');
-  if (!shop) { $app.innerHTML = `<div class="empty">Shop not found.</div>`; return; }
+  if (!shop) { setTop('Shop not found'); $app.innerHTML = emptyBox('🧭', 'This shop is not available. <a href="#/" style="text-decoration:underline">See all shops</a>'); return; }
+  setTop(shop.name, `${shop.category} · Order on WhatsApp`);
   if (cartShopId !== shop.id) { for (const k in cart) delete cart[k]; cartShopId = shop.id; }
 
   const { data: products, error: pe } = await db.from('products').select('id, name, price').eq('shop_id', shop.id).eq('status', 'approved').order('name');
   if (pe) return fail(pe, 'Could not load products');
-  const ids = products.map(p => p.id);
   let offers = [];
-  if (ids.length) {
+  if (products.length) {
     const { data, error: oe } = await db.from('offers').select('product_id, discount_pct, expires_at')
-      .in('product_id', ids).eq('status', 'approved').gt('expires_at', new Date().toISOString());
+      .in('product_id', products.map(p => p.id)).eq('status', 'approved').gt('expires_at', new Date().toISOString());
     if (oe) return fail(oe, 'Could not load offers'); offers = data;
   }
   const best = {}; offers.forEach(o => { if (!best[o.product_id] || o.discount_pct > best[o.product_id].discount_pct) best[o.product_id] = o; });
   const finalPrice = p => p.price == null ? null : (best[p.id] ? Math.round(p.price * (100 - best[p.id].discount_pct)) / 100 : p.price);
 
-  $app.innerHTML = `<p><a href="#/">← All shops</a></p>${shop.image_path ? `<img class="banner" src="${esc(imgUrl(shop.image_path))}" alt="${esc(shop.name)}">` : ''}<h1>${esc(shop.name)}</h1>
-    <p class="sub">${esc(shop.category)} ${shop.status !== 'approved' ? pill(shop.status) : ''}${shop.whatsapp_number ? ` · Orders go to WhatsApp ${esc(fmtWa(shop.whatsapp_number))}` : ''}</p>
-    ${products.length ? `<div class="grid">${products.map(p => `<div class="card">
-      <h3>${esc(p.name)}</h3>
-      <div class="price">${best[p.id] && p.price != null ? `<span class="strike">${rupees(p.price)}</span>` : ''}${rupees(finalPrice(p))}</div>
-      ${best[p.id] ? `<div class="offer">🎉 ${best[p.id].discount_pct}% off · till ${fmtDate(best[p.id].expires_at)}</div>` : ''}
-      <div class="qty" style="margin-top:10px"><button class="ghost" data-dec="${p.id}">−</button><b id="q-${p.id}">${cart[p.id] || 0}</b><button class="ghost" data-inc="${p.id}">+</button></div>
-    </div>`).join('')}</div>` : `<div class="empty">No products are live in this shop yet.</div>`}
-    <div class="cartbar" id="cartbar" hidden></div>`;
+  $app.innerHTML = `
+    <a class="back" href="#/">← All shops</a>
+    <section class="store-hero ${shop.image_path ? '' : 'noimg ' + cat(shop.category)[0]}">
+      ${shop.image_path ? `<img src="${esc(imgUrl(shop.image_path))}" alt="${esc(shop.name)}">` : `<span class="ci">${cat(shop.category)[1]}</span>`}
+      <div class="shade"></div>
+      <div class="info">
+        <span class="bubble">${esc(shop.category)}</span> ${shop.status !== 'approved' ? status(shop.status) : ''}
+        <h2>${esc(shop.name)}</h2>
+        <div class="wa-line">💬 Orders go to WhatsApp ${esc(fmtWa(shop.whatsapp_number))}${offers.length ? ` · 🎉 ${offers.length} offer${offers.length === 1 ? '' : 's'} live` : ''}</div>
+      </div>
+    </section>
+    <div class="store-layout">
+      <div>
+        <div class="section-title" style="margin-top:0"><div><h2>Products</h2><p>${products.length} item${products.length === 1 ? '' : 's'} · prices are set by the shop</p></div></div>
+        ${products.length ? `<div class="products">${products.map((p, i) => `
+          <div class="product">
+            <div class="p-art" style="background:${productTint[i % 6]}">${productArt(shop.category, p.name)}${best[p.id] ? `<span class="off">${best[p.id].discount_pct}% OFF</span>` : ''}</div>
+            <div class="p-info">
+              <h4>${esc(p.name)}</h4>
+              <div class="price">${best[p.id] && p.price != null ? `<s>${rupees(p.price)}</s>` : ''}${rupees(finalPrice(p))}</div>
+              ${best[p.id] ? `<div class="until">Offer till ${fmtDay(best[p.id].expires_at)}</div>` : '<div class="until">&nbsp;</div>'}
+              <div id="ctl-${p.id}"></div>
+            </div>
+          </div>`).join('')}</div>` : emptyBox('📦', 'This shop has no products live yet. Check back soon.')}
+      </div>
+      <aside class="panel cart" id="cart"></aside>
+    </div>`;
+  const bar = document.createElement('div'); bar.className = 'mobile-bar'; bar.hidden = true; document.body.appendChild(bar);
 
-  const update = () => {
-    products.forEach(p => { const q = document.getElementById('q-' + p.id); if (q) q.textContent = cart[p.id] || 0; });
-    const items = products.filter(p => cart[p.id] > 0);
-    const bar = document.getElementById('cartbar');
-    if (!items.length) { bar.hidden = true; return; }
-    const total = items.reduce((s, p) => s + (finalPrice(p) || 0) * cart[p.id], 0);
+  const orderLink = items => {
     const msg = `Hi ${shop.name}, I'd like to order:\n` + items.map(p => `• ${p.name} × ${cart[p.id]}`).join('\n') + `\n\n(Sent from Vrisama SmartShop)`;
-    bar.hidden = false;
-    bar.innerHTML = `<span>${items.reduce((s, p) => s + cart[p.id], 0)} item(s) · approx ${rupees(total)}</span>` +
-      (shop.whatsapp_number ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${encodeURIComponent(shop.whatsapp_number)}?text=${encodeURIComponent(msg)}">Order on WhatsApp</a>`
-        : `<span class="note">This shop hasn't added a WhatsApp number yet.</span>`);
+    return `https://wa.me/${encodeURIComponent(shop.whatsapp_number)}?text=${encodeURIComponent(msg)}`;
+  };
+  const update = () => {
+    products.forEach(p => {
+      const el = document.getElementById('ctl-' + p.id); const q = cart[p.id] || 0;
+      el.innerHTML = q ? `<div class="stepper"><button data-dec="${p.id}" aria-label="Remove one">−</button><b>${q}</b><button data-inc="${p.id}" aria-label="Add one">+</button></div>`
+                       : `<button class="btn outline small block add" data-inc="${p.id}">Add to order</button>`;
+    });
+    const items = products.filter(p => cart[p.id] > 0);
+    const count = items.reduce((s, p) => s + cart[p.id], 0);
+    const total = items.reduce((s, p) => s + (finalPrice(p) || 0) * cart[p.id], 0);
+    const can = items.length && shop.whatsapp_number;
+    document.getElementById('cart').innerHTML = `<h3>Your order</h3><div class="muted">${esc(shop.name)}</div>
+      ${items.length ? items.map(p => `<div class="cart-row"><div>${esc(p.name)}<small>${rupees(finalPrice(p))} × ${cart[p.id]}</small></div><b>${rupees((finalPrice(p) || 0) * cart[p.id])}</b></div>`).join('')
+        : `<div class="empty" style="margin-top:14px;padding:20px">🛍️<br>Add products to start your order.</div>`}
+      <div class="cart-total"><span>Estimated total</span><span>${rupees(total)}</span></div>
+      ${can ? `<a class="btn wa" target="_blank" rel="noopener" href="${orderLink(items)}">💬 Order on WhatsApp</a>` : `<button class="btn wa" disabled>💬 Order on WhatsApp</button>`}
+      <p class="muted" style="margin:12px 0 0">WhatsApp opens with your order typed out. You confirm price, delivery and payment directly with the shop.</p>`;
+    bar.hidden = !items.length;
+    if (items.length) bar.innerHTML = `<div><b>${count} item${count === 1 ? '' : 's'}</b> · ${rupees(total)}</div>${can ? `<a class="btn wa" target="_blank" rel="noopener" href="${orderLink(items)}">💬 Order</a>` : ''}`;
   };
   $app.onclick = e => {
-    const inc = e.target.dataset.inc, dec = e.target.dataset.dec;
+    const inc = e.target.closest('[data-inc]')?.dataset.inc, dec = e.target.closest('[data-dec]')?.dataset.dec;
     if (inc) cart[inc] = Math.min((cart[inc] || 0) + 1, 99);
     if (dec) cart[dec] = Math.max((cart[dec] || 0) - 1, 0);
     if (inc || dec) update();
@@ -204,24 +456,33 @@ async function viewShop(slug){
   update();
 }
 
-// ===== SHOPKEEPER LOGIN (email one-time code / magic link) =====
+// ===== SHOPKEEPER LOGIN =====
 function viewLogin(){
-  $app.onclick = null;
   if (session) { location.hash = '#/my'; return; }
-  $app.innerHTML = `<h1>Shopkeeper login</h1><p class="sub">No password needed. We'll email you a one-time code.</p>
-    <div class="card" style="max-width:420px">
-      <form id="f-email"><label>Email<input type="email" name="email" required autocomplete="email"></label><button>Send code</button></form>
-      <form id="f-code" hidden style="margin-top:14px"><label>Code from your email<input name="code" inputmode="numeric" autocomplete="one-time-code" required></label><button>Log in</button>
-      <p class="note">Or simply tap the link in the email.</p></form>
-    </div>`;
+  setTop('Shopkeeper login', 'No password needed.');
+  $app.innerHTML = `<div class="login-wrap">
+    <div class="login-side">
+      <div class="eyebrow" style="font-size:11px;letter-spacing:2px;font-weight:800;color:#b6edac;text-transform:uppercase">For shopkeepers</div>
+      <h2>Put your shop online in minutes.</h2>
+      <ul><li>Your own shop page with photos, products and offers</li><li>Customers order straight to your WhatsApp</li><li>Every listing checked by Vrisama before it goes live</li></ul>
+    </div>
+    <div class="panel">
+      <h3>Log in or sign up</h3>
+      <p class="lead">Enter your email and we'll send you a secure login link.</p>
+      <form id="f-email"><label>Email address<input type="email" name="email" required autocomplete="email" placeholder="you@example.com"></label><button class="btn dark block">Send login link</button></form>
+      <form id="f-code" hidden style="margin-top:18px">
+        <div class="note">📧 Check your inbox (and spam). Tap the <b>Sign in</b> link, or type the code from the email below.</div>
+        <label>Code from your email<input name="code" inputmode="numeric" autocomplete="one-time-code" required></label>
+        <button class="btn outline block">Log in with code</button></form>
+    </div></div>`;
   let email = '';
   document.getElementById('f-email').onsubmit = async e => {
     e.preventDefault(); email = e.target.email.value.trim();
-    const btn = e.target.querySelector('button'); btn.disabled = true;
+    const btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'Sending…';
     const { error } = await db.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
-    btn.disabled = false;
-    if (error) return fail(error, 'Could not send code');
-    document.getElementById('f-code').hidden = false; toast('Check your email for the code.');
+    btn.disabled = false; btn.textContent = 'Send login link';
+    if (error) return fail(error, 'Could not send login link');
+    document.getElementById('f-code').hidden = false; toast('Login link sent. Check your email.');
   };
   document.getElementById('f-code').onsubmit = async e => {
     e.preventDefault();
@@ -233,14 +494,13 @@ function viewLogin(){
 
 // ===== SHOPKEEPER: MY SHOPS =====
 async function viewMy(){
-  $app.onclick = null;
+  setTop('My shops', 'Everything you submit is reviewed before it goes live.');
   const uid = session.user.id;
   const { data: shops, error } = await db.from('shops').select('id, slug, name, category, whatsapp_number, status, image_path').eq('owner_id', uid).order('created_at');
   if (error) return fail(error, 'Could not load your shops');
-  const shopIds = shops.map(s => s.id);
   let products = [], offers = [];
-  if (shopIds.length) {
-    const r = await db.from('products').select('id, shop_id, name, price, status').in('shop_id', shopIds).order('created_at', { ascending: false });
+  if (shops.length) {
+    const r = await db.from('products').select('id, shop_id, name, price, status').in('shop_id', shops.map(s => s.id)).order('created_at', { ascending: false });
     if (r.error) return fail(r.error, 'Could not load products'); products = r.data;
     if (products.length) {
       const o = await db.from('offers').select('id, product_id, discount_pct, expires_at, status').in('product_id', products.map(p => p.id)).order('created_at', { ascending: false });
@@ -253,53 +513,57 @@ async function viewMy(){
   ]);
   const isAdmin = !!profile?.is_admin;
   const planActive = isAdmin || (sub?.status === 'active' && (!sub.valid_until || new Date(sub.valid_until) > new Date()));
+  const per = plan ? (plan.period_days === 30 ? 'month' : plan.period_days + ' days') : 'month';
   const planCard = isAdmin ? '' : planActive
-    ? `<div class="card plan ok-plan"><div class="row spread"><h3>${esc(plan?.name || 'Starter')} plan</h3><span class="pill">active</span></div>
-        <div class="note">${sub.amount_inr === 0 ? `Free with offer code ${esc(sub.promo_code)}` : rupees(sub.amount_inr) + ' paid'}${sub.valid_until ? ` · valid till ${fmtDate(sub.valid_until)}` : ''}</div></div>`
-    : `<div class="card plan"><h3>Activate your ${esc(plan?.name || 'Starter')} plan</h3>
-        <p class="note" style="margin:4px 0 10px">${plan ? `${rupees(plan.price_inr)} per ${plan.period_days === 30 ? 'month' : plan.period_days + ' days'}` : ''} · shop website, product catalogue, offers and WhatsApp orders.
-        Have an offer code? Enter it below.</p>
-        <form id="f-promo" class="row" style="display:flex"><input name="code" placeholder="Offer code" autocapitalize="characters" required style="flex:1;min-width:160px;text-transform:uppercase"><button>Apply code</button></form></div>`;
+    ? `<div class="plan-card have"><div><h3>✅ ${esc(plan?.name || 'Starter')} plan active</h3><div class="muted">${sub.amount_inr === 0 ? `Free with offer code <b>${esc(sub.promo_code)}</b>` : rupees(sub.amount_inr) + ' paid'}${sub.valid_until ? ` · valid till ${fmtDay(sub.valid_until)}` : ''}</div></div></div>`
+    : `<div class="plan-card need"><div><div class="muted" style="font-weight:700;text-transform:uppercase;letter-spacing:1.5px;font-size:11px">${esc(plan?.name || 'Starter')} plan</div>
+        <div class="price-big">${plan ? rupees(plan.price_inr) : ''}<span style="font-size:13px;font-weight:600;opacity:.8"> / ${per}</span></div>
+        <div class="muted">Shop page · product catalogue · offers · WhatsApp orders</div></div>
+        <form id="f-promo"><input name="code" placeholder="Enter offer code" autocapitalize="characters" required aria-label="Offer code"><button class="btn primary">Apply code</button></form></div>`;
   const approvedShops = shops.filter(s => s.status === 'approved');
+  const liveProducts = products.filter(p => p.status === 'approved');
   const pname = id => products.find(p => p.id === id)?.name || '';
 
-  $app.innerHTML = `<h1>My shops</h1><p class="sub">Logged in as ${esc(session.user.email || session.user.phone)}. Everything you submit is reviewed before it goes live.</p>
-    ${planCard}
-    ${shops.length ? `<div class="grid">${shops.map(s => `<div class="card">${thumb(s.image_path, s.name)}<div class="row spread"><h3>${esc(s.name)}</h3>${pill(s.status)}</div>
-      <div class="note">${esc(s.category)} · /${esc(s.slug)}</div>
-      <div class="note">Orders go to WhatsApp ${esc(fmtWa(s.whatsapp_number))}</div>
-      ${s.status === 'approved' ? `<p><a href="#/shop/${esc(s.slug)}">View live shop →</a></p>` : ''}</div>`).join('')}</div>`
-      : `<div class="empty">You don't have a shop yet. Request one below.</div>`}
+  $app.innerHTML = `${planCard}
+    <div class="section-title"><div><h2>Your shops</h2><p>${shops.length ? `${approvedShops.length} live · ${shops.length - approvedShops.length} waiting or paused` : 'Request your first shop below.'}</p></div></div>
+    ${shops.length ? `<div class="grid2">${shops.map(s => `<div class="card shop-card">
+        ${coverHtml(s)}
+        <div class="shop-body"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><h3>${esc(s.name)}</h3>${status(s.status)}</div>
+        <div class="muted">💬 Orders go to WhatsApp ${esc(fmtWa(s.whatsapp_number))}</div>
+        <div class="meta"><span>/${esc(s.slug)}</span><span>${products.filter(p => p.shop_id === s.id && p.status === 'approved').length} live products</span></div>
+        ${s.status === 'approved' ? `<a class="btn dark" href="#/shop/${esc(s.slug)}">View live shop →</a>` : `<span class="muted">${s.status === 'pending' ? '⏳ Waiting for Vrisama to review' : 'Not live. Contact Vrisama.'}</span>`}</div></div>`).join('')}</div>`
+      : emptyBox('🏪', planActive ? 'You don\'t have a shop yet. Fill in the form below.' : 'Activate your plan above to request your shop.')}
 
-    <h2>Request a new shop</h2>
-    ${!planActive ? `<div class="empty">Activate your plan above to request a shop.</div>` : `<div class="card"><form id="f-shop">
-      <label>Shop name<input name="name" required minlength="2" maxlength="80"></label>
-      <label>Web address (smartshop.vrisama.in/…)<input name="slug" required pattern="[a-z0-9-]{3,40}" title="3–40 lowercase letters, numbers or dashes"></label>
-      <label>Category<select name="category"><option>Grocery</option><option>Fashion</option><option>Electronics</option><option>Bakery &amp; sweets</option><option>Pharmacy &amp; wellness</option><option>Services</option><option>Other</option></select></label>
-      <label>Shop WhatsApp number (customer orders will be sent here)<input name="wa" required inputmode="tel" placeholder="98765 43210 or +91 98765 43210"></label>
-      <label>Shop photo (front of the shop or signboard)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required></label>
-      <img id="photo-preview" class="preview" hidden alt="">
-      <button>Submit for approval</button></form></div>`}
+    <div class="section-title"><div><h2>Request a new shop</h2><p>Vrisama checks every shop before it goes live.</p></div></div>
+    ${!planActive ? emptyBox('🔒', 'Activate your plan above to request a shop.') : `<div class="panel"><form id="f-shop" class="form-2">
+      <label>Shop name<input name="name" required minlength="2" maxlength="80" placeholder="e.g. Raju General Stores"></label>
+      <label>Web address<input name="slug" required pattern="[a-z0-9-]{3,40}" title="3–40 lowercase letters, numbers or dashes"><span class="hint">smartshop.vrisama.in/#/shop/<b id="slug-show">…</b></span></label>
+      <label>Category<select name="category">${Object.keys(CATS).map(c => `<option>${esc(c)}</option>`).join('')}</select></label>
+      <label>Shop WhatsApp number<input name="wa" required inputmode="tel" placeholder="98765 43210"><span class="hint">Customer orders will be sent to this number</span></label>
+      <label class="full">Shop photo<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required><span class="hint">Front of the shop or your signboard. Shown at the top of your shop page.</span></label>
+      <img id="photo-preview" class="preview full" hidden alt="">
+      <div class="full"><button class="btn dark">Submit shop for approval</button></div></form></div>`}
 
-    <h2>Add a product</h2>
-    ${approvedShops.length ? `<div class="card"><form id="f-product">
-      <label>Shop<select name="shop">${approvedShops.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></label>
-      <label>Product name<input name="name" required minlength="2" maxlength="80"></label>
-      <label>Price (₹)<input name="price" type="number" min="0" step="0.01" required></label>
-      <button>Submit for approval</button></form></div>` : `<div class="empty">You can add products once one of your shops is approved.</div>`}
+    <div class="grid2" style="margin-top:28px">
+      <div><div class="section-title" style="margin-top:0"><div><h2>Add a product</h2><p>Goes live after approval.</p></div></div>
+      ${approvedShops.length ? `<div class="panel"><form id="f-product">
+        <label>Shop<select name="shop">${approvedShops.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></label>
+        <label>Product name<input name="name" required minlength="2" maxlength="80" placeholder="e.g. Basmati rice 5 kg"></label>
+        <label>Price (₹)<input name="price" type="number" min="0" step="0.01" required></label>
+        <button class="btn dark">Submit product</button></form></div>` : emptyBox('📦', 'You can add products once a shop is approved.')}</div>
+      <div><div class="section-title" style="margin-top:0"><div><h2>Create an offer</h2><p>Discounts show as a badge on the product.</p></div></div>
+      ${liveProducts.length ? `<div class="panel"><form id="f-offer">
+        <label>Product<select name="product">${liveProducts.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label>
+        <label>Discount %<input name="pct" type="number" min="1" max="90" required placeholder="10"></label>
+        <label>Runs for (days)<input name="days" type="number" min="1" max="365" value="7" required></label>
+        <button class="btn dark">Submit offer</button></form></div>` : emptyBox('🎉', 'You can create offers once a product is live.')}</div>
+    </div>
 
-    <h2>Create an offer</h2>
-    ${products.some(p => p.status === 'approved') ? `<div class="card"><form id="f-offer">
-      <label>Product<select name="product">${products.filter(p => p.status === 'approved').map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label>
-      <label>Discount %<input name="pct" type="number" min="1" max="90" required></label>
-      <label>Runs for (days)<input name="days" type="number" min="1" max="365" value="7" required></label>
-      <button>Submit for approval</button></form></div>` : `<div class="empty">You can create offers once a product is approved.</div>`}
-
-    <h2>My submissions</h2>
-    ${products.length || offers.length ? `<div class="card"><table><tr><th>Item</th><th>Details</th><th>Status</th></tr>
-      ${products.map(p => `<tr><td>${esc(p.name)}</td><td>${rupees(p.price)}</td><td>${pill(p.status)}</td></tr>`).join('')}
-      ${offers.map(o => `<tr><td>Offer: ${esc(pname(o.product_id))}</td><td>${o.discount_pct}% till ${fmtDate(o.expires_at)}</td><td>${pill(o.status)}</td></tr>`).join('')}
-    </table></div>` : `<div class="empty">Nothing submitted yet.</div>`}`;
+    <div class="section-title"><div><h2>Your submissions</h2><p>Status of everything you have sent for review.</p></div></div>
+    ${products.length || offers.length ? `<div class="panel tbl-wrap"><table><tr><th>Item</th><th>Details</th><th>Status</th></tr>
+      ${products.map(p => `<tr><td><b>${esc(p.name)}</b></td><td>${rupees(p.price)}</td><td>${status(p.status)}</td></tr>`).join('')}
+      ${offers.map(o => `<tr><td><b>Offer:</b> ${esc(pname(o.product_id))}</td><td>${o.discount_pct}% till ${fmtDay(o.expires_at)}</td><td>${status(o.status)}</td></tr>`).join('')}
+    </table></div>` : emptyBox('🗂️', 'Nothing submitted yet.')}`;
 
   const fc = document.getElementById('f-promo');
   if (fc) fc.onsubmit = async e => {
@@ -308,43 +572,44 @@ async function viewMy(){
     const { data, error } = await db.rpc('redeem_promo', { p_code: fc.code.value });
     btn.disabled = false;
     if (error) return fail(error, 'Could not apply code');
-    if (data === 'activated') { toast('Plan activated. You can now request your shop.'); return viewMy(); }
-    if (data === 'pending_payment') { toast('Code applied. Payment will be collected by our team.'); return viewMy(); }
+    if (data === 'activated') { toast('🎉 Plan activated. You can now request your shop.'); return viewMy(); }
+    if (data === 'pending_payment') { toast('Code applied. Our team will collect the payment.'); return viewMy(); }
     toast(String(data));
   };
   const f = document.getElementById('f-shop');
   if (f) {
-  f.name.oninput = () => { if (!f.slug.dataset.touched) f.slug.value = slugify(f.name.value); };
-  f.slug.oninput = () => { f.slug.dataset.touched = 1; };
-  f.photo.onchange = () => {
-    const pv = document.getElementById('photo-preview'), file = f.photo.files[0];
-    if (file) { pv.src = URL.createObjectURL(file); pv.hidden = false; } else pv.hidden = true;
-  };
-  f.onsubmit = async e => {
-    e.preventDefault();
-    const wa = normWa(f.wa.value);
-    if (!/^[0-9]{10,15}$/.test(wa)) return toast('Enter a valid WhatsApp number, e.g. 98765 43210.');
-    const file = f.photo.files[0];
-    if (!file) return toast('Please add a photo of the shop.');
-    const btn = f.querySelector('button'); btn.disabled = true; btn.textContent = 'Uploading photo…';
-    try {
-      const blob = await shrinkImage(file);
-      const path = `${uid}/${crypto.randomUUID()}.jpg`;
-      const up = await db.storage.from('shop-images').upload(path, blob, { contentType: 'image/jpeg' });
-      if (up.error) return fail(up.error, 'Could not upload photo');
-      const { error } = await db.from('shops').insert({ owner_id: uid, name: f.name.value.trim(), slug: f.slug.value.trim(), category: f.category.value, whatsapp_number: wa, image_path: path, status: 'pending' });
-      if (error) { await db.storage.from('shop-images').remove([path]); return fail(error, error.code === '23505' ? 'That web address is taken' : 'Could not submit shop'); }
-      toast('Shop submitted for approval.'); viewMy();
-    } catch (err) { fail(err, 'Could not submit shop'); }
-    finally { btn.disabled = false; btn.textContent = 'Submit for approval'; }
-  };
+    const show = () => document.getElementById('slug-show').textContent = f.slug.value || '…';
+    f.name.oninput = () => { if (!f.slug.dataset.touched) f.slug.value = slugify(f.name.value); show(); };
+    f.slug.oninput = () => { f.slug.dataset.touched = 1; show(); };
+    f.photo.onchange = () => {
+      const pv = document.getElementById('photo-preview'), file = f.photo.files[0];
+      if (file) { pv.src = URL.createObjectURL(file); pv.hidden = false; } else pv.hidden = true;
+    };
+    f.onsubmit = async e => {
+      e.preventDefault();
+      const wa = normWa(f.wa.value);
+      if (!/^[0-9]{10,15}$/.test(wa)) return toast('Enter a valid WhatsApp number, e.g. 98765 43210.');
+      const file = f.photo.files[0];
+      if (!file) return toast('Please add a photo of the shop.');
+      const btn = f.querySelector('button'); btn.disabled = true; btn.textContent = 'Uploading photo…';
+      try {
+        const blob = await shrinkImage(file);
+        const path = `${uid}/${crypto.randomUUID()}.jpg`;
+        const up = await db.storage.from('shop-images').upload(path, blob, { contentType: 'image/jpeg' });
+        if (up.error) return fail(up.error, 'Could not upload photo');
+        const { error } = await db.from('shops').insert({ owner_id: uid, name: f.name.value.trim(), slug: f.slug.value.trim(), category: f.category.value, whatsapp_number: wa, image_path: path, status: 'pending' });
+        if (error) { await db.storage.from('shop-images').remove([path]); return fail(error, error.code === '23505' ? 'That web address is taken' : 'Could not submit shop'); }
+        toast('✅ Shop submitted. We\'ll review it soon.'); viewMy();
+      } catch (err) { fail(err, 'Could not submit shop'); }
+      finally { btn.disabled = false; btn.textContent = 'Submit shop for approval'; }
+    };
   }
   const fp = document.getElementById('f-product');
   if (fp) fp.onsubmit = async e => {
     e.preventDefault();
     const { error } = await db.from('products').insert({ shop_id: fp.shop.value, name: fp.name.value.trim(), price: Number(fp.price.value), status: 'pending' });
     if (error) return fail(error, error.code === '23505' ? 'This shop already has that product' : 'Could not submit product');
-    toast('Product submitted for approval.'); viewMy();
+    toast('✅ Product submitted for approval.'); viewMy();
   };
   const fo = document.getElementById('f-offer');
   if (fo) fo.onsubmit = async e => {
@@ -352,48 +617,70 @@ async function viewMy(){
     const expires = new Date(Date.now() + Number(fo.days.value) * 864e5).toISOString();
     const { error } = await db.from('offers').insert({ product_id: fo.product.value, discount_pct: Number(fo.pct.value), expires_at: expires, status: 'pending' });
     if (error) return fail(error, 'Could not submit offer');
-    toast('Offer submitted for approval.'); viewMy();
+    toast('✅ Offer submitted for approval.'); viewMy();
   };
 }
 
 // ===== ADMIN =====
 async function viewAdmin(){
-  const [s, p, o, a, c, subs] = await Promise.all([
+  setTop('Admin control', 'Review shops, products and offers before they go live.');
+  const [s, p, o, a, c, subs, live] = await Promise.all([
     db.from('shops').select('id, name, slug, category, whatsapp_number, image_path, created_at').eq('status', 'pending').order('created_at'),
-    db.from('products').select('id, name, price, created_at, shops(name)').eq('status', 'pending').order('created_at'),
-    db.from('offers').select('id, discount_pct, expires_at, created_at, products(name, shops(name))').eq('status', 'pending').order('created_at'),
-    db.from('audit_log').select('action, target_table, created_at').order('created_at', { ascending: false }).limit(20),
+    db.from('products').select('id, name, price, created_at, shops(name, category)').eq('status', 'pending').order('created_at'),
+    db.from('offers').select('id, discount_pct, expires_at, created_at, products(name, price, shops(name))').eq('status', 'pending').order('created_at'),
+    db.from('audit_log').select('action, target_table, created_at').order('created_at', { ascending: false }).limit(15),
     db.from('promo_codes').select('code, discount_pct, duration_days, max_uses, used_count, expires_at, active, note').order('created_at', { ascending: false }),
     db.from('subscriptions').select('owner_id, plan_id, amount_inr, promo_code, status, valid_until, created_at, profiles(full_name, phone)').order('created_at', { ascending: false }),
+    db.from('shops').select('id', { count: 'exact', head: true }).eq('status', 'approved'),
   ]);
-  for (const r of [s, p, o, a, c, subs]) if (r.error) return fail(r.error, 'Could not load admin data');
-  const btns = (table, id) => `<div class="row" style="margin-top:8px"><button class="ok" data-act="approve" data-t="${table}" data-id="${id}">Approve</button><button class="no" data-act="reject" data-t="${table}" data-id="${id}">Reject</button></div>`;
-  const list = (rows, render) => rows.length ? `<div class="grid">${rows.map(render).join('')}</div>` : `<div class="empty">Nothing waiting.</div>`;
+  for (const r of [s, p, o, a, c, subs, live]) if (r.error) return fail(r.error, 'Could not load admin data');
+  pendingCount = s.data.length + p.data.length + o.data.length; renderNav('admin');
+  const btns = (table, id) => `<div class="actions"><button class="btn ok small" data-act="approve" data-t="${table}" data-id="${id}">✓ Approve</button><button class="btn danger small" data-act="reject" data-t="${table}" data-id="${id}">Reject</button></div>`;
+  const group = (rows, render, none) => rows.length ? `<div class="grid3">${rows.map(render).join('')}</div>` : emptyBox('✅', none);
 
-  $app.innerHTML = `<h1>Admin control</h1><p class="sub">Approvals are limited to one per shopkeeper per day (India time), enforced by the database.</p>
-    <h2>Shops waiting (${s.data.length})</h2>
-    ${list(s.data, x => `<div class="card">${x.image_path ? `<a href="${esc(imgUrl(x.image_path))}" target="_blank" rel="noopener">${thumb(x.image_path, x.name)}</a>` : thumb(null, x.name)}<h3>${esc(x.name)}</h3><div class="note">${esc(x.category)} · /${esc(x.slug)}</div><div class="note">Orders → <a href="https://wa.me/${esc(x.whatsapp_number)}" target="_blank" rel="noopener">${esc(fmtWa(x.whatsapp_number))}</a> (tap to check it's a real WhatsApp)</div><div class="note">${fmtDate(x.created_at)}</div>${btns('shops', x.id)}</div>`)}
-    <h2>Products waiting (${p.data.length})</h2>
-    ${list(p.data, x => `<div class="card"><h3>${esc(x.name)}</h3><div class="note">${esc(x.shops?.name)} · ${rupees(x.price)}</div>${btns('products', x.id)}</div>`)}
-    <h2>Offers waiting (${o.data.length})</h2>
-    ${list(o.data, x => `<div class="card"><h3>${x.discount_pct}% off ${esc(x.products?.name)}</h3><div class="note">${esc(x.products?.shops?.name)} · till ${fmtDate(x.expires_at)}</div>${btns('offers', x.id)}</div>`)}
-    <h2>Offer codes</h2>
-    <div class="card">${c.data.length ? `<table><tr><th>Code</th><th>Discount</th><th>Free/plan days</th><th>Used</th><th>Valid till</th><th></th></tr>
-      ${c.data.map(x => `<tr><td><b>${esc(x.code)}</b>${x.note ? `<div class="note">${esc(x.note)}</div>` : ''}</td><td>${x.discount_pct}%</td><td>${x.duration_days}</td><td>${x.used_count} / ${x.max_uses}</td><td>${x.expires_at ? fmtDate(x.expires_at) : '—'}</td>
-        <td><button class="${x.active ? 'no' : 'ok'}" data-code="${esc(x.code)}" data-on="${x.active ? 0 : 1}">${x.active ? 'Turn off' : 'Turn on'}</button></td></tr>`).join('')}</table>` : `<div class="empty">No codes yet.</div>`}
-      <form id="f-code-new" class="form-grid" style="margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
-        <label>New code<input name="code" required pattern="[A-Za-z0-9-]{4,30}" style="text-transform:uppercase" placeholder="DIWALI100"></label>
+  $app.innerHTML = `
+    <div class="stats">
+      <div class="stat ${pendingCount ? 'hot' : ''}"><b>${pendingCount}</b><span>waiting for review</span></div>
+      <div class="stat"><b>${live.count || 0}</b><span>live shops</span></div>
+      <div class="stat"><b>${subs.data.filter(x => x.status === 'active').length}</b><span>active shopkeeper plans</span></div>
+      <div class="stat"><b>${c.data.filter(x => x.active).length}</b><span>active offer codes</span></div>
+    </div>
+    <div class="note" style="margin-top:14px">Each shopkeeper can have <b>one change approved per day</b> (India time). Shops owned by admins are exempt for testing.</div>
+
+    <div class="section-title"><div><h2>Shops waiting (${s.data.length})</h2><p>Check the photo and tap the number to confirm it's a real WhatsApp.</p></div></div>
+    ${group(s.data, x => `<div class="card review">${x.image_path ? `<a href="${esc(imgUrl(x.image_path))}" target="_blank" rel="noopener">${coverHtml(x)}</a>` : coverHtml(x)}
+      <div class="r-body"><h4>${esc(x.name)}</h4><span class="muted">/${esc(x.slug)} · ${fmtDate(x.created_at)}</span>
+      <span class="muted">💬 <a href="https://wa.me/${esc(x.whatsapp_number)}" target="_blank" rel="noopener" style="text-decoration:underline">${esc(fmtWa(x.whatsapp_number))}</a></span></div>${btns('shops', x.id)}</div>`, 'No shops waiting.')}
+
+    <div class="section-title"><div><h2>Products waiting (${p.data.length})</h2></div></div>
+    ${group(p.data, x => `<div class="card review"><div class="r-body"><h4>${esc(x.name)}</h4><span class="price">${rupees(x.price)}</span><span class="muted">${esc(x.shops?.name)} · ${fmtDate(x.created_at)}</span></div>${btns('products', x.id)}</div>`, 'No products waiting.')}
+
+    <div class="section-title"><div><h2>Offers waiting (${o.data.length})</h2></div></div>
+    ${group(o.data, x => `<div class="card review"><div class="r-body"><h4>${x.discount_pct}% off ${esc(x.products?.name)}</h4><span class="muted">${esc(x.products?.shops?.name)} · ${rupees(x.products?.price)} → ${rupees(Math.round((x.products?.price || 0) * (100 - x.discount_pct)) / 100)}</span><span class="muted">Till ${fmtDay(x.expires_at)}</span></div>${btns('offers', x.id)}</div>`, 'No offers waiting.')}
+
+    <div class="section-title"><div><h2>Offer codes</h2><p>Codes shopkeepers enter to activate their plan. They can't see the list.</p></div></div>
+    <div class="panel">
+      ${c.data.length ? `<div class="tbl-wrap"><table><tr><th>Code</th><th>Discount</th><th>Plan days</th><th>Used</th><th>Valid till</th><th></th></tr>
+        ${c.data.map(x => `<tr><td><b>${esc(x.code)}</b>${x.note ? `<div class="muted">${esc(x.note)}</div>` : ''}</td><td>${x.discount_pct}%</td><td>${x.duration_days}</td><td>${x.used_count} / ${x.max_uses}</td><td>${x.expires_at ? fmtDay(x.expires_at) : '—'}</td>
+          <td><button class="btn small ${x.active ? 'danger' : 'ok'}" data-code="${esc(x.code)}" data-on="${x.active ? 0 : 1}">${x.active ? 'Turn off' : 'Turn on'}</button></td></tr>`).join('')}</table></div>` : emptyBox('🎟️', 'No codes yet.')}
+      <h3 style="margin-top:22px">Create a code</h3>
+      <form id="f-code-new" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));align-items:end">
+        <label>Code<input name="code" required pattern="[A-Za-z0-9-]{4,30}" style="text-transform:uppercase" placeholder="DIWALI100"></label>
         <label>Discount %<input name="pct" type="number" min="1" max="100" value="100" required></label>
         <label>Plan days<input name="days" type="number" min="1" max="730" value="90" required></label>
         <label>Max shops<input name="uses" type="number" min="1" value="10" required></label>
-        <label>Code valid till<input name="until" type="date"></label>
+        <label>Valid till<input name="until" type="date"></label>
         <label>Note<input name="note" maxlength="80" placeholder="e.g. Jayanagar pilot"></label>
-        <button>Create code</button></form></div>
-    <h2>Shopkeeper plans (${subs.data.length})</h2>
-    ${subs.data.length ? `<div class="card"><table><tr><th>Shopkeeper</th><th>Plan</th><th>Paid</th><th>Code</th><th>Status</th><th>Valid till</th></tr>
-      ${subs.data.map(x => `<tr><td>${esc(x.profiles?.full_name || x.profiles?.phone || x.owner_id.slice(0, 8))}</td><td>${esc(x.plan_id)}</td><td>${rupees(x.amount_inr)}</td><td>${esc(x.promo_code || '')}</td><td>${pill(x.status)}</td><td>${x.valid_until ? fmtDate(x.valid_until) : '—'}</td></tr>`).join('')}</table></div>` : `<div class="empty">No shopkeeper plans yet.</div>`}
-    <h2>Recent activity</h2>
-    ${a.data.length ? `<div class="card"><table><tr><th>When</th><th>Action</th><th>Type</th></tr>${a.data.map(x => `<tr><td>${fmtDate(x.created_at)}</td><td>${esc(x.action)}</td><td>${esc(x.target_table)}</td></tr>`).join('')}</table></div>` : `<div class="empty">No activity yet.</div>`}`;
+        <button class="btn dark">Create code</button></form>
+    </div>
+
+    <div class="grid2" style="margin-top:6px">
+      <div><div class="section-title"><div><h2>Shopkeeper plans (${subs.data.length})</h2></div></div>
+        ${subs.data.length ? `<div class="panel tbl-wrap"><table><tr><th>Shopkeeper</th><th>Paid</th><th>Code</th><th>Status</th><th>Till</th></tr>
+          ${subs.data.map(x => `<tr><td>${esc(x.profiles?.full_name || x.profiles?.phone || x.owner_id.slice(0, 8))}</td><td>${rupees(x.amount_inr)}</td><td>${esc(x.promo_code || '')}</td><td>${status(x.status)}</td><td>${x.valid_until ? fmtDay(x.valid_until) : '—'}</td></tr>`).join('')}</table></div>` : emptyBox('🧾', 'No shopkeeper plans yet.')}</div>
+      <div><div class="section-title"><div><h2>Recent activity</h2></div></div>
+        ${a.data.length ? `<div class="panel tbl-wrap"><table><tr><th>When</th><th>Action</th><th>Type</th></tr>${a.data.map(x => `<tr><td>${fmtDate(x.created_at)}</td><td>${esc(x.action)}</td><td>${esc(x.target_table)}</td></tr>`).join('')}</table></div>` : emptyBox('📝', 'No activity yet.')}</div>
+    </div>`;
 
   const fn = document.getElementById('f-code-new');
   fn.onsubmit = async e => {
@@ -402,7 +689,7 @@ async function viewAdmin(){
       max_uses: Number(fn.uses.value), expires_at: fn.until.value ? new Date(fn.until.value + 'T23:59:59+05:30').toISOString() : null, note: fn.note.value.trim() || null };
     const { error } = await db.from('promo_codes').insert(row);
     if (error) return fail(error, error.code === '23505' ? 'That code already exists' : 'Could not create code');
-    toast(`Code ${row.code} created.`); viewAdmin();
+    toast(`🎟️ Code ${row.code} created.`); viewAdmin();
   };
   $app.onclick = async e => {
     const t = e.target.closest('button[data-code]');
@@ -416,13 +703,10 @@ async function viewAdmin(){
     b.disabled = true;
     const { data, error } = await db.rpc(b.dataset.act === 'approve' ? 'approve_item' : 'reject_item', { p_table: b.dataset.t, p_id: b.dataset.id });
     if (error) { b.disabled = false; return fail(error, 'Action failed'); }
-    toast(data === 'approved' || data === 'rejected' ? `Done: ${data}.` : String(data));
+    toast(data === 'approved' ? '✅ Approved and live.' : data === 'rejected' ? 'Rejected.' : String(data));
     viewAdmin();
   };
 }
-
-// ===== START =====
-// The app starts from the INITIAL_SESSION auth event above.
 </script>
 </body>
 </html>
