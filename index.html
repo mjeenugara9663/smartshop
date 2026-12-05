@@ -42,14 +42,16 @@ button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:no
 .content{width:100%;max-width:1240px;margin:0 auto;padding:28px clamp(18px,4vw,56px) 90px}
 
 /* ---------- Building blocks ---------- */
-.hero{min-height:250px;border-radius:26px;background:linear-gradient(117deg,#122e38 1%,#1a4f4b 68%,#326a51);color:#fff;padding:36px 40px;display:flex;justify-content:space-between;align-items:center;gap:24px;overflow:hidden;position:relative}
-.hero:after{content:"";position:absolute;border:1px solid #ffffff2e;width:330px;height:330px;border-radius:50%;right:-60px;top:-160px;box-shadow:0 0 0 50px #ffffff0a,0 0 0 100px #ffffff08;pointer-events:none}
-.hero .eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:2px;font-weight:800;color:#b6edac}
+.hero{min-height:440px;border-radius:26px;background:linear-gradient(180deg,#8e7fd6 0%,#c9a8e8 40%,#5a3f9c 66%,#22194d 100%);color:#fff;padding:40px;display:flex;align-items:flex-end;overflow:hidden;position:relative;isolation:isolate}
+.hero canvas,.hero .still{position:absolute;inset:0;width:100%;height:100%;z-index:-2;display:block}
+.hero .still svg{position:absolute;right:6%;top:50%;transform:translateY(-58%);width:min(42%,340px);height:auto;filter:drop-shadow(0 0 40px #ffb3e0aa)}
+.hero:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#1a1240c4 0%,#1a124055 45%,transparent 70%),linear-gradient(0deg,#1a1240b0 0%,transparent 45%);pointer-events:none}
+.hero .eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:2px;font-weight:800;color:#ffd27a}
 .hero h2{font-size:clamp(28px,4vw,44px);margin:10px 0;letter-spacing:-1.8px;line-height:1.08;max-width:620px}
-.hero p{color:#c8e4d8;max-width:540px;font-size:14.5px;line-height:1.65;margin:12px 0 22px}
+.hero p{color:#ece4ff;max-width:540px;font-size:14.5px;line-height:1.65;margin:12px 0 22px}
 .hero-art{flex:0 0 200px;display:flex;justify-content:center;align-items:center;position:relative;z-index:1;font-size:104px;transform:rotate(-7deg);filter:drop-shadow(0 18px 20px #001a2480)}
 .hero-stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
-.hero-stats span{background:#ffffff14;border:1px solid #ffffff24;border-radius:12px;padding:8px 12px;font-size:12px;color:#d9efe6}.hero-stats b{color:#fff;font-size:15px;margin-right:4px}
+.hero-stats span{background:#ffffff1f;border:1px solid #ffffff33;border-radius:12px;padding:8px 12px;font-size:12px;color:#f1ecff;backdrop-filter:blur(6px)}.hero-stats b{color:#fff;font-size:15px;margin-right:4px}
 .btn{border:0;border-radius:12px;padding:11px 17px;font-size:13px;font-weight:800;background:#e7eee8;color:#193938;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;transition:.15s}
 .btn.primary{background:var(--lime);color:var(--lime-ink)}.btn.dark{background:var(--deep2);color:#fff}.btn.outline{border:1px solid #bfd2ca;background:#fff;color:#22494a}
 .btn.ghost-w{background:#ffffff1c;color:#fff;border:1px solid #ffffff38}.btn.danger{background:#ffe8e7;color:var(--bad)}.btn.ok{background:#1f8a70;color:#fff}
@@ -92,7 +94,12 @@ button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:no
 
 /* ---------- Storefront ---------- */
 .back{color:#567e72;font-size:12.5px;font-weight:800;display:inline-flex;gap:6px;margin-bottom:14px}
-.store-hero{border-radius:24px;overflow:hidden;position:relative;min-height:220px;display:flex;align-items:flex-end;margin-bottom:24px}
+.store-top{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px;margin-bottom:24px}
+.store-hero{border-radius:24px;overflow:hidden;position:relative;min-height:280px;display:flex;align-items:flex-end}
+.turn{position:relative;border-radius:24px;overflow:hidden;min-height:280px;background:radial-gradient(120% 100% at 50% 20%,#c9a8e8 0%,#6f55c4 45%,#22194d 100%);display:grid;place-items:center}
+.turn canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:pan-y}.turn canvas:active{cursor:grabbing}
+.turn .big{font-size:120px;filter:drop-shadow(0 18px 24px #120a3a80)}
+.turn .hint{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:#1a1240b0;color:#efe9ff;font-size:11.5px;font-weight:700;border-radius:999px;padding:5px 12px;white-space:nowrap;pointer-events:none}
 .store-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .store-hero .shade{position:absolute;inset:0;background:linear-gradient(180deg,#0000 20%,#0b2129dd)}
 .store-hero .ci{position:absolute;right:40px;top:30px;font-size:110px;filter:drop-shadow(0 18px 20px #23332930)}
@@ -117,6 +124,14 @@ button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:no
 .cart-row small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
 .cart-total{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0;font-weight:800}.cart-total span:last-child{font-size:20px;color:#193f38}
 .mobile-bar{display:none}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .tilt{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(var(--lift,0px));transform-style:preserve-3d;transition:transform .25s ease,box-shadow .25s ease;will-change:transform}
+  .tilt.on{--lift:-4px;box-shadow:0 22px 44px #1733292a;transition:transform .08s linear,box-shadow .25s ease}
+  .tilt .ci,.tilt .p-art>span:not(.off),.tilt .bubble,.tilt .off,.tilt .price,.tilt .stat b{transform:translateZ(var(--z,0px));transition:transform .25s ease}
+  .tilt.on .ci,.tilt.on .p-art>span:not(.off){--z:46px}.tilt.on .bubble,.tilt.on .off{--z:30px}.tilt.on .price,.tilt.on b{--z:18px}
+  .shop-card:hover{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(var(--lift,0px))}
+  .shop-card .cover,.p-art{transform-style:preserve-3d}
+}
 
 /* ---------- Forms & tables ---------- */
 form{display:grid;gap:12px}
@@ -161,12 +176,12 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}td,th{text-align:left
   .topbar{min-height:64px}.topbar .tb-logo{display:grid;width:36px;height:36px;border-radius:12px;font-size:18px}.topbar .tb-left{display:flex;gap:12px;align-items:center}
   .topbar p{display:none}.top-right .chip.email{display:none}
   .content{padding-bottom:150px}
-  .hero{padding:28px 24px;min-height:0}.hero-art{display:none}
+  .hero{padding:200px 22px 24px;min-height:0}.hero .still svg{right:50%;top:100px;transform:translate(50%,-50%);width:min(62%,220px)}.hero:before{background:linear-gradient(0deg,#1a1240f0 0%,#1a1240b0 50%,transparent 78%)}
   .grid2,.grid3,.login-wrap,.form-2{grid-template-columns:1fr}
   .store-layout{grid-template-columns:1fr}.cart{display:none}
   .mobile-bar{display:flex;position:fixed;left:10px;right:10px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:15;background:var(--deep);color:#fff;border-radius:16px;padding:10px 10px 10px 16px;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 12px 30px #0005}
   .mobile-bar .btn{width:auto;padding:10px 14px}
-  .store-hero .ci{font-size:80px;right:20px;top:20px}
+  .store-hero .ci{font-size:80px;right:20px;top:20px}.store-top{grid-template-columns:1fr}.turn{display:none}
   .login-side{display:none}
 }
 @media (max-width:520px){.products{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.p-art{height:96px;font-size:44px}.p-info{padding:11px}.stats{grid-template-columns:1fr 1fr}}
@@ -205,7 +220,7 @@ let goAfterLogin = null;
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // ===== STATE =====
-let session = null, profile = null, pendingCount = 0;
+let session = null, profile = null, pendingCount = 0, stopLotus = null;
 const cart = {}; let cartShopId = null;
 const ui = { q: '', cat: 'All' };
 
@@ -305,6 +320,7 @@ async function route(){
   renderNav(page === 'shop' ? 'explore' : page);
   $app.onclick = null; $app.oninput = null;
   document.querySelector('.mobile-bar')?.remove();
+  stopLotus?.(); stopLotus = null;
   window.scrollTo(0, 0);
   try {
     if (page === 'shop') return await viewShop(decodeURIComponent(parts[1] || ''));
@@ -316,6 +332,196 @@ async function route(){
   } catch (e) { fail(e, 'Something went wrong'); }
 }
 window.addEventListener('hashchange', route);
+// 3D tilt: cards lean toward the mouse
+if (matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)').matches) {
+  let cur = null;
+  document.addEventListener('pointermove', e => {
+    const el = e.target.closest?.('.tilt');
+    if (cur && cur !== el) { cur.classList.remove('on'); cur.style.removeProperty('--rx'); cur.style.removeProperty('--ry'); cur = null; }
+    if (!el) return; cur = el; el.classList.add('on');
+    const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+    el.style.setProperty('--ry', (x * 10).toFixed(2) + 'deg'); el.style.setProperty('--rx', (-y * 10).toFixed(2) + 'deg');
+  }, { passive: true });
+}
+
+// ===== LOTUS MEADOW BANNER =====
+// Live 3D on capable screens; a still lotus on phones, data-saver or slow connections, or without WebGL.
+const LOTUS_SVG = `<svg viewBox="0 0 200 150" aria-hidden="true"><defs><linearGradient id="lp" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff86cc"/><stop offset="1" stop-color="#fff6fb"/></linearGradient></defs>
+  <g fill="url(#lp)" stroke="#ffffff80" stroke-width="1"><path d="M100 128C70 120 30 104 14 80c30-4 64 12 86 48z"/><path d="M100 128c30-8 70-24 86-48-30-4-64 12-86 48z"/>
+  <path d="M100 128C76 112 50 80 50 46c28 14 46 46 50 82z"/><path d="M100 128c24-16 50-48 50-82-28 14-46 46-50 82z"/><path d="M100 128c-18-26-20-70 0-104 20 34 18 78 0 104z"/></g>
+  <ellipse cx="100" cy="124" rx="16" ry="6" fill="#ffd27a"/></svg>`;
+let threeP = null;
+const loadThree = () => threeP || (threeP = new Promise((ok, no) => { if (window.THREE) return ok(); const s = document.createElement('script');
+  s.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); }));
+function mountLotus(box){
+  if (!box) return;
+  const still = () => { const d = document.createElement('div'); d.className = 'still'; d.innerHTML = LOTUS_SVG; box.prepend(d); };
+  const c = navigator.connection || {};
+  const lite = innerWidth < 760 || c.saveData || /(^|-)(2g|3g)$/.test(c.effectiveType || '') || (navigator.deviceMemory && navigator.deviceMemory < 3);
+  let ok = false; try { const t = document.createElement('canvas'); ok = !!(t.getContext('webgl') || t.getContext('experimental-webgl')); } catch (_) {}
+  if (lite || !ok) return still();
+  let dead = false; stopLotus = () => { dead = true; };
+  loadThree().then(() => { if (!dead && box.isConnected) startLotus(box); }).catch(err => { console.error(err); stopLotus?.(); box.querySelector('canvas')?.remove(); if (box.isConnected) still(); });
+}
+function startLotus(box){
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const canvas = document.createElement('canvas'); box.prepend(canvas);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+  const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0x9b86d9, 0.05);
+  const cam = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
+  scene.add(new THREE.HemisphereLight(0xe8dcff, 0x2a1f5c, 0.95));
+  const sun = new THREE.DirectionalLight(0xffd9f0, 0.9); sun.position.set(-6, 8, -4); scene.add(sun);
+  const hill = (x, y) => Math.sin(x * .18) * 1.1 + Math.cos(y * .23 + x * .07) * 1.3 + Math.sin(x * .05 - y * .11) * 2.2;
+  const gGeo = new THREE.PlaneGeometry(90, 70, 70, 50); gGeo.rotateX(-Math.PI / 2);
+  const gp = gGeo.attributes.position; for (let i = 0; i < gp.count; i++) gp.setY(i, hill(gp.getX(i), gp.getZ(i)) - 2.4); gGeo.computeVertexNormals();
+  scene.add(new THREE.Mesh(gGeo, new THREE.MeshStandardMaterial({ color: 0x3b2a78, roughness: 1 })));
+  const gy = (x, z) => hill(x, z) - 2.4;
+  const N = 1400, m = new THREE.Object3D(), col = new THREE.Color(), pal = [0x9a7cff, 0xb28cff, 0xc79bff, 0x7f63f0, 0xe0a6ff];
+  const bloom = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.15, 1), new THREE.MeshStandardMaterial({ roughness: .7, emissive: 0x5b3cc4, emissiveIntensity: .3 }), N);
+  const stem = new THREE.InstancedMesh(new THREE.CylinderGeometry(.012, .016, 1, 4), new THREE.MeshStandardMaterial({ color: 0x5b8a6a, roughness: 1 }), N);
+  for (let i = 0; i < N; i++) { const x = (rnd() - .5) * 60, z = 1 - rnd() ** .7 * 40, near = Math.max(0, z + 6) / 7, h = .4 + rnd() * .9, s = (.6 + rnd() * .9) * (1 - near * .45), y = gy(x, z);
+    m.position.set(x, y + h, z); m.scale.setScalar(s); m.updateMatrix(); bloom.setMatrixAt(i, m.matrix); bloom.setColorAt(i, col.set(pal[(rnd() * pal.length) | 0]));
+    m.position.set(x, y + h / 2, z); m.scale.set(1, h, 1); m.updateMatrix(); stem.setMatrixAt(i, m.matrix); }
+  scene.add(bloom, stem);
+  const lotus = new THREE.Group(); scene.add(lotus);
+  const pg = new THREE.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, Math.PI * .5); pg.scale(.42, 1.25, .16); pg.translate(0, .1, 0);
+  const pa = pg.attributes.position, pc = []; for (let i = 0; i < pa.count; i++) { const t = Math.min(1, Math.max(0, pa.getY(i) / 1.3)); const cc = new THREE.Color(0xfff6fb).lerp(new THREE.Color(0xff86cc), t * .75); pc.push(cc.r, cc.g, cc.b); }
+  pg.setAttribute('color', new THREE.Float32BufferAttribute(pc, 3));
+  const pm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .35, emissive: 0xff8fcf, emissiveIntensity: .45, transparent: true, opacity: .95, side: THREE.DoubleSide });
+  [[8, .9, .55, 0], [8, .75, .95, Math.PI / 8], [6, .55, 1.25, 0]].forEach(([n, sc, tilt, off]) => { for (let i = 0; i < n; i++) { const p = new THREE.Mesh(pg, pm), pv = new THREE.Group(); pv.rotation.y = off + i / n * Math.PI * 2; p.rotation.x = tilt; p.scale.setScalar(sc); pv.add(p); lotus.add(pv); } });
+  const pod = new THREE.Mesh(new THREE.CylinderGeometry(.32, .22, .28, 20), new THREE.MeshStandardMaterial({ color: 0xffd27a, emissive: 0xffb340, emissiveIntensity: .9 })); pod.position.y = .32; lotus.add(pod);
+  const glow = new THREE.PointLight(0xffb3e0, 2.2, 14); glow.position.y = 1; lotus.add(glow);
+  const sc = document.createElement('canvas'); sc.width = sc.height = 64; const sx = sc.getContext('2d'); const rg = sx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(.25, 'rgba(255,220,240,.6)'); rg.addColorStop(1, 'rgba(255,200,240,0)'); sx.fillStyle = rg; sx.fillRect(0, 0, 64, 64);
+  const dot = new THREE.CanvasTexture(sc);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: 0xffb8e6, transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending })); halo.scale.setScalar(7); halo.position.y = .8; lotus.add(halo);
+  const FN = 120, fpos = new Float32Array(FN * 3), fs = []; for (let i = 0; i < FN; i++) fs.push([(rnd() - .5) * 20, rnd() * 5, -rnd() * 18 + 2, rnd() * 6]);
+  const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(fpos, 3));
+  scene.add(new THREE.Points(fg, new THREE.PointsMaterial({ map: dot, size: .3, color: 0xffe3a3, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
+  const base = new THREE.Vector3();
+  const fit = () => { const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+    const a = w / h; base.set(Math.min(5.4, 1.9 * a), 1.45, 0); lotus.scale.setScalar(1.35); cam.position.set(0, 2.3, 9.5); };
+  const ro = new ResizeObserver(fit); ro.observe(box); fit();
+  let mx = 0, my = 0, tx = 0, ty = 0; const onMove = e => { const r = box.getBoundingClientRect(); tx = (e.clientX - r.left) / r.width - .5; ty = (e.clientY - r.top) / r.height - .5; };
+  box.addEventListener('pointermove', onMove);
+  let vis = true; const io = new IntersectionObserver(es => vis = es[0].isIntersecting); io.observe(box);
+  const clock = new THREE.Clock();
+  const frame = () => { const t = reduce ? 4 : clock.getElapsedTime(); mx += (tx - mx) * .05; my += (ty - my) * .05;
+    cam.position.x = mx * 1.4; cam.position.y = 2.3 - my * .6; cam.lookAt(1.2, 1.1, -4);
+    lotus.position.set(base.x, base.y + Math.sin(t * 1.1) * .16, 0); lotus.rotation.set(.32, t * .18, Math.sin(t * .7) * .05);
+    for (let i = 0; i < FN; i++) { const [x, y, z, o] = fs[i]; fpos[i * 3] = x + Math.sin(t * .4 + o) * 1.2; fpos[i * 3 + 1] = y - 1 + Math.sin(t * .7 + o * 2) * .6; fpos[i * 3 + 2] = z + Math.cos(t * .3 + o) * 1.2; }
+    fg.attributes.position.needsUpdate = true; renderer.render(scene, cam); };
+  if (reduce) frame(); else renderer.setAnimationLoop(() => { if (vis) frame(); });
+  stopLotus = () => { renderer.setAnimationLoop(null); ro.disconnect(); io.disconnect(); box.removeEventListener('pointermove', onMove);
+    scene.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); }); dot.dispose(); renderer.dispose(); };
+}
+
+// ===== 3D TURNTABLE (shop pages) =====
+function mountTurntable(box, category){
+  if (!box) return;
+  const c = navigator.connection || {};
+  if (innerWidth < 900 || c.saveData || /(^|-)(2g|3g)$/.test(c.effectiveType || '')) return;
+  let ok = false; try { const t = document.createElement('canvas'); ok = !!(t.getContext('webgl') || t.getContext('experimental-webgl')); } catch (_) {}
+  if (!ok) return;
+  let dead = false; stopLotus = () => { dead = true; };
+  loadThree().then(() => { if (!dead && box.isConnected) startTurntable(box, category); }).catch(err => {
+    console.error(err); stopLotus?.(); box.innerHTML = `<span class="big">${cat(category)[1]}</span>`; });
+}
+function startTurntable(box, category){
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  box.querySelector('.big')?.remove();
+  const canvas = document.createElement('canvas'); box.prepend(canvas);
+  const hint = document.createElement('span'); hint.className = 'hint'; hint.textContent = 'Drag to turn'; box.appendChild(hint);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(34, 1, .1, 100); cam.position.set(0, 3.3, 10); cam.lookAt(0, 1.15, 0);
+  scene.add(new THREE.HemisphereLight(0xf1e8ff, 0x22194d, .95));
+  const key = new THREE.DirectionalLight(0xffffff, 1.15); key.position.set(4, 7, 5); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5 }); scene.add(key);
+  const rim = new THREE.PointLight(0xffb3e0, 1, 20); rim.position.set(-4, 3, -3); scene.add(rim);
+  const M = (col, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: col, roughness: .55, metalness: .05 }, o));
+  const mk = (g, m, x = 0, y = 0, z = 0) => { const k = new THREE.Mesh(g, m); k.position.set(x, y, z); k.castShadow = k.receiveShadow = true; return k; };
+  const plinth = new THREE.Group(); scene.add(plinth);
+  plinth.add(mk(new THREE.CylinderGeometry(3, 3.2, .45, 64), M(0x3a2b7a, { roughness: .4 }), 0, -.22, 0));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(3.02, .04, 8, 96), new THREE.MeshBasicMaterial({ color: 0xff9ad5 })); ring.rotation.x = Math.PI / 2; plinth.add(ring);
+  const g = new THREE.Group(); plinth.add(g);
+  const laptop = (text) => {
+    const lap = new THREE.Group(); lap.position.y = .9; g.add(lap); g.userData.float = lap;
+    lap.add(mk(new THREE.BoxGeometry(2.6, .1, 1.7), M(0xc9d4dc, { metalness: .6, roughness: .3 })));
+    const lid = new THREE.Group(); lid.position.set(0, .05, -.85); lid.rotation.x = -.25; lap.add(lid);
+    lid.add(mk(new THREE.BoxGeometry(2.6, 1.7, .07), M(0x1a2a35, { metalness: .4 }), 0, .85, 0));
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 320; const x = cv.getContext('2d');
+    const gr = x.createLinearGradient(0, 0, 512, 320); gr.addColorStop(0, '#2a1f5c'); gr.addColorStop(1, '#6b54ff'); x.fillStyle = gr; x.fillRect(0, 0, 512, 320);
+    x.fillStyle = '#ffd27a'; x.font = '700 42px Inter, sans-serif'; x.fillText(text, 34, 84);
+    [70, 120, 95, 160, 135, 200].forEach((hh, i) => { x.fillStyle = i === 5 ? '#ff9ad5' : '#c9b8ff'; x.fillRect(40 + i * 72, 300 - hh, 46, hh); });
+    lid.add(mk(new THREE.PlaneGeometry(2.4, 1.5), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) }), 0, .85, .04));
+  };
+  const B = {
+    'Grocery'(){
+      const wicker = M(0xc89a5b, { roughness: .9 });
+      g.add(mk(new THREE.CylinderGeometry(1.5, 1.15, 1, 32, 1, true), Object.assign(wicker, { side: THREE.DoubleSide }), 0, .55, 0));
+      g.add(mk(new THREE.CylinderGeometry(1.15, 1.15, .06, 32), wicker, 0, .06, 0));
+      const hd = mk(new THREE.TorusGeometry(1.2, .07, 10, 40, Math.PI), wicker, 0, 1.05, 0); g.add(hd);
+      [[0xff5a4e, -.6, .3], [0xffa02e, .5, .5], [0x7cc95a, .1, -.5], [0xff5a4e, .7, -.3], [0xffd84a, -.4, -.4]].forEach(([c2, x, z]) => g.add(mk(new THREE.SphereGeometry(.38, 20, 14), M(c2, { roughness: .4 }), x, 1.15, z)));
+      g.add(mk(new THREE.BoxGeometry(.55, 1.1, .55), M(0xffffff), 1.9, .55, .6)); g.add(mk(new THREE.BoxGeometry(.56, .25, .56), M(0x4c7dff), 1.9, .8, .6));
+      g.add(mk(new THREE.CylinderGeometry(.35, .35, .7, 24), M(0xe53935, { metalness: .5, roughness: .3 }), -1.9, .35, .7));
+    },
+    'Fashion'(){
+      const wood = M(0xc9b8a8), pink = M(0xf4a6c0, { roughness: .8 }), deep = M(0xe58aa8, { roughness: .8, side: THREE.DoubleSide });
+      g.add(mk(new THREE.CylinderGeometry(.55, .65, .1, 32), wood, 0, .05, 0)); g.add(mk(new THREE.CylinderGeometry(.05, .05, .4, 12), wood, 0, .3, 0));
+      const bod = mk(new THREE.CylinderGeometry(.5, .36, 1, 32), pink, 0, 2.05, 0); bod.scale.z = .75; g.add(bod);
+      const sh = mk(new THREE.SphereGeometry(.5, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), pink, 0, 2.55, 0); sh.scale.set(1, .45, .75); g.add(sh);
+      g.add(mk(new THREE.CylinderGeometry(.38, 1.15, 1.25, 48, 1, true), deep, 0, .95, 0));
+      g.add(mk(new THREE.TorusGeometry(.38, .05, 10, 40), M(0xffe8a8, { metalness: .7, roughness: .25 }), 0, 1.57, 0).rotateX(Math.PI / 2));
+      g.add(mk(new THREE.CylinderGeometry(.08, .1, .35, 12), wood, 0, 2.85, 0)); g.add(mk(new THREE.SphereGeometry(.11, 12, 10), wood, 0, 3.05, 0));
+      [[-1.9, 0, 0xff8a5b], [1.9, .3, 0xffffff]].forEach(([x, z, c2]) => g.add(mk(new THREE.BoxGeometry(.7, .55, .55), M(c2), x, .28, z).rotateY(.4)));
+    },
+    'Electronics'(){ laptop('New arrivals');
+      const ph = mk(new THREE.BoxGeometry(.6, 1.2, .08), M(0x1a2a35, { metalness: .5 }), 1.9, .75, .7); ph.rotation.set(-.2, -.5, 0); g.add(ph);
+      g.add(mk(new THREE.TorusGeometry(.4, .09, 12, 32, Math.PI), M(0xffffff), -1.9, .45, .6)); },
+    'Bakery & sweets'(){
+      g.add(mk(new THREE.CylinderGeometry(1.3, 1.3, .7, 48), M(0xfff1dc), 0, .35, 0));
+      g.add(mk(new THREE.CylinderGeometry(.95, .95, .6, 48), M(0xff9ad5), 0, 1, 0));
+      g.add(mk(new THREE.CylinderGeometry(1.32, 1.32, .12, 48), M(0xff6fb0), 0, .72, 0));
+      for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; g.add(mk(new THREE.CylinderGeometry(.05, .05, .45, 8), M(0xffffff), Math.cos(a) * .55, 1.52, Math.sin(a) * .55));
+        g.add(mk(new THREE.SphereGeometry(.07, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffd27a }), Math.cos(a) * .55, 1.8, Math.sin(a) * .55)); }
+      [[-1.9, .5], [1.9, -.2]].forEach(([x, z]) => { g.add(mk(new THREE.CylinderGeometry(.35, .28, .4, 24), M(0xffd8a8), x, .2, z)); g.add(mk(new THREE.SphereGeometry(.38, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), M(0xb07cff), x, .4, z)); });
+    },
+    'Pharmacy & wellness'(){
+      g.add(mk(new THREE.CylinderGeometry(.75, .75, 1.6, 32), M(0xff8a3d, { roughness: .2, transparent: true, opacity: .9 }), 0, .8, 0));
+      g.add(mk(new THREE.CylinderGeometry(.8, .8, .35, 32), M(0xffffff), 0, 1.78, 0));
+      g.add(mk(new THREE.BoxGeometry(1.52, .7, .02), M(0xffffff), 0, .8, .76));
+      [[-1.6, .6, 0xff6fb0], [1.5, .8, 0x6b9cff], [1.8, -.6, 0xffd27a], [-1.8, -.5, 0x7cc95a]].forEach(([x, z, c2]) => { const cap = mk(new THREE.CylinderGeometry(.14, .14, .6, 16), M(c2, { roughness: .3 }), x, .16, z); cap.rotation.z = Math.PI / 2; cap.rotation.y = x; g.add(cap); });
+    },
+    'Services'(){ laptop('Book a service'); },
+    'Other'(){
+      g.add(mk(new THREE.BoxGeometry(1.8, 1.4, 1.8), M(0x6b54ff), 0, .7, 0));
+      g.add(mk(new THREE.BoxGeometry(1.95, .35, 1.95), M(0x7f6bff), 0, 1.55, 0));
+      g.add(mk(new THREE.BoxGeometry(.3, 1.76, 1.96), M(0xffd27a), 0, .88, 0)); g.add(mk(new THREE.BoxGeometry(1.96, 1.76, .3), M(0xffd27a), 0, .88, 0));
+      [-1, 1].forEach(s => { const bow = mk(new THREE.TorusGeometry(.35, .1, 10, 24), M(0xffd27a), s * .32, 1.95, 0); bow.rotation.y = Math.PI / 2; bow.rotation.x = s * .5; g.add(bow); });
+    },
+  };
+  (B[category] || B.Other)();
+  const fl = [];
+  [[-2.6, 2.2, -1, 0xffd27a], [2.7, 2.6, -.6, 0xff9ad5], [2.2, 1.2, 1.6, 0xc9b8ff]].forEach(([x, y, z, c2]) => { const o = mk(new THREE.OctahedronGeometry(.18), M(c2, { emissive: c2, emissiveIntensity: .4 }), x, y, z); fl.push(o); scene.add(o); });
+  g.scale.setScalar(.01);
+  let drag = false, lastX = 0, vel = 0; plinth.rotation.y = -.5;
+  const down = e => { drag = true; lastX = e.clientX; canvas.setPointerCapture(e.pointerId); hint.remove(); };
+  const move = e => { if (!drag) return; const d = (e.clientX - lastX) * .01; plinth.rotation.y += d; vel = d; lastX = e.clientX; };
+  const up = () => drag = false;
+  canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  const fit = () => { const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.position.z = 10 / Math.min(1, cam.aspect * .95); cam.updateProjectionMatrix(); };
+  const ro = new ResizeObserver(fit); ro.observe(box); fit();
+  let vis = true; const io = new IntersectionObserver(es => vis = es[0].isIntersecting); io.observe(box);
+  const clock = new THREE.Clock(); let grow = reduce ? 1 : 0;
+  const frame = () => { const t = clock.getElapsedTime();
+    if (grow < 1) { grow = Math.min(1, grow + .05); } g.scale.setScalar(Math.max(.01, 1 - (1 - grow) ** 3));
+    if (!reduce) { if (!drag) { plinth.rotation.y += .005 + vel; vel *= .93; } if (g.userData.float) g.userData.float.position.y = .9 + Math.sin(t * 1.4) * .08;
+      fl.forEach((o, i) => { o.rotation.y += .02; o.position.y += Math.sin(t * 1.6 + i) * .003; }); }
+    renderer.render(scene, cam); };
+  if (reduce) frame(); else renderer.setAnimationLoop(() => { if (vis) frame(); });
+  stopLotus = () => { renderer.setAnimationLoop(null); ro.disconnect(); io.disconnect(); scene.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose?.(); }); renderer.dispose(); };
+}
 
 // ===== CUSTOMER: EXPLORE =====
 async function viewExplore(){
@@ -329,7 +535,7 @@ async function viewExplore(){
   const cats = ['All', ...new Set(shops.map(s => s.category))];
 
   $app.innerHTML = `
-    <section class="hero">
+    <section class="hero" id="hero">
       <div style="position:relative;z-index:1">
         <div class="eyebrow">Vrisama · Smart commerce</div>
         <h2>Every local shop deserves a digital storefront.</h2>
@@ -340,7 +546,6 @@ async function viewExplore(){
         </div>
         <div class="hero-stats"><span><b>${shops.length}</b>live shop${shops.length === 1 ? '' : 's'}</span><span><b>${(prods || []).length}</b>products</span><span>💬 Orders on WhatsApp</span></div>
       </div>
-      <div class="hero-art" aria-hidden="true">🏪</div>
     </section>
 
     <div class="section-title" id="shops"><div><h2>Shops near you</h2><p>Tap a shop to see its products and offers.</p></div></div>
@@ -358,7 +563,7 @@ async function viewExplore(){
     const q = ui.q.trim().toLowerCase();
     const list = shops.filter(s => (ui.cat === 'All' || s.category === ui.cat) && (!q || s.name.toLowerCase().includes(q) || s.category.toLowerCase().includes(q)));
     grid.innerHTML = list.length ? list.map(s => `
-      <a class="card shop-card" href="#/shop/${esc(s.slug)}">
+      <a class="card shop-card tilt" href="#/shop/${esc(s.slug)}">
         ${coverHtml(s)}
         <div class="shop-body">
           <h3>${esc(s.name)}</h3>
@@ -369,6 +574,7 @@ async function viewExplore(){
       </a>`).join('') : `<div style="grid-column:1/-1">${emptyBox('🔍', 'No shops match your search.')}</div>`;
   };
   draw();
+  mountLotus(document.getElementById('hero'));
   $app.oninput = e => { if (e.target.id === 'q') { ui.q = e.target.value; draw(); } };
   $app.onclick = e => {
     const b = e.target.closest('[data-cat]'); if (b) { ui.cat = b.dataset.cat; document.querySelectorAll('[data-cat]').forEach(x => x.classList.toggle('on', x === b)); draw(); }
@@ -397,7 +603,7 @@ async function viewShop(slug){
 
   $app.innerHTML = `
     <a class="back" href="#/">← All shops</a>
-    <section class="store-hero ${shop.image_path ? '' : 'noimg ' + cat(shop.category)[0]}">
+    <div class="store-top"><section class="store-hero ${shop.image_path ? '' : 'noimg ' + cat(shop.category)[0]}">
       ${shop.image_path ? `<img src="${esc(imgUrl(shop.image_path))}" alt="${esc(shop.name)}">` : `<span class="ci">${cat(shop.category)[1]}</span>`}
       <div class="shade"></div>
       <div class="info">
@@ -405,13 +611,13 @@ async function viewShop(slug){
         <h2>${esc(shop.name)}</h2>
         <div class="wa-line">💬 Orders go to WhatsApp ${esc(fmtWa(shop.whatsapp_number))}${offers.length ? ` · 🎉 ${offers.length} offer${offers.length === 1 ? '' : 's'} live` : ''}</div>
       </div>
-    </section>
+    </section><div class="turn" id="turn" aria-label="3D view for ${esc(shop.category)}"><span class="big">${cat(shop.category)[1]}</span></div></div>
     <div class="store-layout">
       <div>
         <div class="section-title" style="margin-top:0"><div><h2>Products</h2><p>${products.length} item${products.length === 1 ? '' : 's'} · prices are set by the shop</p></div></div>
         ${products.length ? `<div class="products">${products.map((p, i) => `
-          <div class="product">
-            <div class="p-art" style="background:${productTint[i % 6]}">${productArt(shop.category, p.name)}${best[p.id] ? `<span class="off">${best[p.id].discount_pct}% OFF</span>` : ''}</div>
+          <div class="product tilt">
+            <div class="p-art" style="background:${productTint[i % 6]}"><span>${productArt(shop.category, p.name)}</span>${best[p.id] ? `<span class="off">${best[p.id].discount_pct}% OFF</span>` : ''}</div>
             <div class="p-info">
               <h4>${esc(p.name)}</h4>
               <div class="price">${best[p.id] && p.price != null ? `<s>${rupees(p.price)}</s>` : ''}${rupees(finalPrice(p))}</div>
@@ -422,6 +628,7 @@ async function viewShop(slug){
       </div>
       <aside class="panel cart" id="cart"></aside>
     </div>`;
+  mountTurntable(document.getElementById('turn'), shop.category);
   const bar = document.createElement('div'); bar.className = 'mobile-bar'; bar.hidden = true; document.body.appendChild(bar);
 
   const orderLink = items => {
@@ -526,7 +733,7 @@ async function viewMy(){
 
   $app.innerHTML = `${planCard}
     <div class="section-title"><div><h2>Your shops</h2><p>${shops.length ? `${approvedShops.length} live · ${shops.length - approvedShops.length} waiting or paused` : 'Request your first shop below.'}</p></div></div>
-    ${shops.length ? `<div class="grid2">${shops.map(s => `<div class="card shop-card">
+    ${shops.length ? `<div class="grid2">${shops.map(s => `<div class="card shop-card tilt">
         ${coverHtml(s)}
         <div class="shop-body"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><h3>${esc(s.name)}</h3>${status(s.status)}</div>
         <div class="muted">💬 Orders go to WhatsApp ${esc(fmtWa(s.whatsapp_number))}</div>
@@ -640,15 +847,15 @@ async function viewAdmin(){
 
   $app.innerHTML = `
     <div class="stats">
-      <div class="stat ${pendingCount ? 'hot' : ''}"><b>${pendingCount}</b><span>waiting for review</span></div>
-      <div class="stat"><b>${live.count || 0}</b><span>live shops</span></div>
-      <div class="stat"><b>${subs.data.filter(x => x.status === 'active').length}</b><span>active shopkeeper plans</span></div>
-      <div class="stat"><b>${c.data.filter(x => x.active).length}</b><span>active offer codes</span></div>
+      <div class="stat tilt ${pendingCount ? 'hot' : ''}"><b>${pendingCount}</b><span>waiting for review</span></div>
+      <div class="stat tilt"><b>${live.count || 0}</b><span>live shops</span></div>
+      <div class="stat tilt"><b>${subs.data.filter(x => x.status === 'active').length}</b><span>active shopkeeper plans</span></div>
+      <div class="stat tilt"><b>${c.data.filter(x => x.active).length}</b><span>active offer codes</span></div>
     </div>
     <div class="note" style="margin-top:14px">Each shopkeeper can have <b>one change approved per day</b> (India time). Shops owned by admins are exempt for testing.</div>
 
     <div class="section-title"><div><h2>Shops waiting (${s.data.length})</h2><p>Check the photo and tap the number to confirm it's a real WhatsApp.</p></div></div>
-    ${group(s.data, x => `<div class="card review">${x.image_path ? `<a href="${esc(imgUrl(x.image_path))}" target="_blank" rel="noopener">${coverHtml(x)}</a>` : coverHtml(x)}
+    ${group(s.data, x => `<div class="card review tilt">${x.image_path ? `<a href="${esc(imgUrl(x.image_path))}" target="_blank" rel="noopener">${coverHtml(x)}</a>` : coverHtml(x)}
       <div class="r-body"><h4>${esc(x.name)}</h4><span class="muted">/${esc(x.slug)} · ${fmtDate(x.created_at)}</span>
       <span class="muted">💬 <a href="https://wa.me/${esc(x.whatsapp_number)}" target="_blank" rel="noopener" style="text-decoration:underline">${esc(fmtWa(x.whatsapp_number))}</a></span></div>${btns('shops', x.id)}</div>`, 'No shops waiting.')}
 
