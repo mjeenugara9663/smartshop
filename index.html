@@ -234,6 +234,8 @@ const fmtDay = d => new Date(d).toLocaleDateString('en-IN', {timeZone: 'Asia/Kol
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3600);}
 function fail(error, what){console.error(error);toast(`${what}: ${error.message || error}`);}
 const imgUrl = path => path ? db.storage.from('shop-images').getPublicUrl(path).data.publicUrl : '';
+const ORDER_URL = SUPABASE_URL + '/functions/v1/order';
+async function contacts(ids){ if (!ids.length) return {}; const { data, error } = await db.rpc('shop_contacts', { p_ids: ids }); if (error) { console.error(error); return {}; } return Object.fromEntries(data.map(r => [r.id, r.whatsapp_number])); }
 const fmtWa = n => n ? '+' + String(n).replace(/^(\d{2})(\d{5})(\d+)$/, '$1 $2 $3') : '';
 const normWa = v => { const d = String(v).replace(/\D/g, ''); return d.length === 10 ? '91' + d : d; };
 async function shrinkImage(file){
@@ -527,7 +529,7 @@ function startTurntable(box, category){
 async function viewExplore(){
   setTop('Discover SmartShop', 'Local shops, ordered on WhatsApp.');
   const [{ data: shops, error }, { data: prods }] = await Promise.all([
-    db.from('shops').select('id, slug, name, category, image_path, whatsapp_number').eq('status', 'approved').order('name'),
+    db.from('shops').select('id, slug, name, category, image_path').eq('status', 'approved').order('name'),
     db.from('products').select('shop_id').eq('status', 'approved'),
   ]);
   if (error) return fail(error, 'Could not load shops');
@@ -544,7 +546,7 @@ async function viewExplore(){
           <a class="btn primary" href="#shops" id="go-shops">Browse shops ↓</a>
           <a class="btn ghost-w" href="${session ? '#/my' : '#/login'}">${session ? 'Manage my shops' : 'Open your shop'} →</a>
         </div>
-        <div class="hero-stats"><span><b>${shops.length}</b>live shop${shops.length === 1 ? '' : 's'}</span><span><b>${(prods || []).length}</b>products</span><span>💬 Orders on WhatsApp</span></div>
+        <div class="hero-stats"><span><b>${shops.length}</b>live shop${shops.length === 1 ? '' : 's'}</span><span><b>${(prods || []).length}</b>product${(prods || []).length === 1 ? '' : 's'}</span><span>💬 Orders on WhatsApp</span></div>
       </div>
     </section>
 
@@ -567,7 +569,7 @@ async function viewExplore(){
         ${coverHtml(s)}
         <div class="shop-body">
           <h3>${esc(s.name)}</h3>
-          <div class="muted">💬 Orders on WhatsApp ${esc(fmtWa(s.whatsapp_number))}</div>
+          <div class="muted">💬 Order directly on WhatsApp</div>
           <div class="meta"><span>${pc[s.id] || 0} product${pc[s.id] === 1 ? '' : 's'}</span><span>${esc(s.category)}</span></div>
           <span class="btn dark">View storefront →</span>
         </div>
@@ -584,7 +586,7 @@ async function viewExplore(){
 
 // ===== CUSTOMER: SHOP + CART =====
 async function viewShop(slug){
-  const { data: shop, error } = await db.from('shops').select('id, name, category, whatsapp_number, status, image_path').eq('slug', slug).maybeSingle();
+  const { data: shop, error } = await db.from('shops').select('id, name, category, status, image_path').eq('slug', slug).maybeSingle();
   if (error) return fail(error, 'Could not load shop');
   if (!shop) { setTop('Shop not found'); $app.innerHTML = emptyBox('🧭', 'This shop is not available. <a href="#/" style="text-decoration:underline">See all shops</a>'); return; }
   setTop(shop.name, `${shop.category} · Order on WhatsApp`);
@@ -609,7 +611,7 @@ async function viewShop(slug){
       <div class="info">
         <span class="bubble">${esc(shop.category)}</span> ${shop.status !== 'approved' ? status(shop.status) : ''}
         <h2>${esc(shop.name)}</h2>
-        <div class="wa-line">💬 Orders go to WhatsApp ${esc(fmtWa(shop.whatsapp_number))}${offers.length ? ` · 🎉 ${offers.length} offer${offers.length === 1 ? '' : 's'} live` : ''}</div>
+        <div class="wa-line">💬 Orders go straight to the shop on WhatsApp${offers.length ? ` · 🎉 ${offers.length} offer${offers.length === 1 ? '' : 's'} live` : ''}</div>
       </div>
     </section><div class="turn" id="turn" aria-label="3D view for ${esc(shop.category)}"><span class="big">${cat(shop.category)[1]}</span></div></div>
     <div class="store-layout">
@@ -633,7 +635,7 @@ async function viewShop(slug){
 
   const orderLink = items => {
     const msg = `Hi ${shop.name}, I'd like to order:\n` + items.map(p => `• ${p.name} × ${cart[p.id]}`).join('\n') + `\n\n(Sent from Vrisama SmartShop)`;
-    return `https://wa.me/${encodeURIComponent(shop.whatsapp_number)}?text=${encodeURIComponent(msg)}`;
+    return `${ORDER_URL}?s=${encodeURIComponent(slug)}&t=${encodeURIComponent(msg)}`;
   };
   const update = () => {
     products.forEach(p => {
@@ -644,7 +646,7 @@ async function viewShop(slug){
     const items = products.filter(p => cart[p.id] > 0);
     const count = items.reduce((s, p) => s + cart[p.id], 0);
     const total = items.reduce((s, p) => s + (finalPrice(p) || 0) * cart[p.id], 0);
-    const can = items.length && shop.whatsapp_number;
+    const can = items.length && shop.status === 'approved';
     document.getElementById('cart').innerHTML = `<h3>Your order</h3><div class="muted">${esc(shop.name)}</div>
       ${items.length ? items.map(p => `<div class="cart-row"><div>${esc(p.name)}<small>${rupees(finalPrice(p))} × ${cart[p.id]}</small></div><b>${rupees((finalPrice(p) || 0) * cart[p.id])}</b></div>`).join('')
         : `<div class="empty" style="margin-top:14px;padding:20px">🛍️<br>Add products to start your order.</div>`}
@@ -703,8 +705,9 @@ function viewLogin(){
 async function viewMy(){
   setTop('My shops', 'Everything you submit is reviewed before it goes live.');
   const uid = session.user.id;
-  const { data: shops, error } = await db.from('shops').select('id, slug, name, category, whatsapp_number, status, image_path').eq('owner_id', uid).order('created_at');
+  const { data: shops, error } = await db.from('shops').select('id, slug, name, category, status, image_path').eq('owner_id', uid).order('created_at');
   if (error) return fail(error, 'Could not load your shops');
+  const wa = await contacts(shops.map(s => s.id));
   let products = [], offers = [];
   if (shops.length) {
     const r = await db.from('products').select('id, shop_id, name, price, status').in('shop_id', shops.map(s => s.id)).order('created_at', { ascending: false });
@@ -736,7 +739,7 @@ async function viewMy(){
     ${shops.length ? `<div class="grid2">${shops.map(s => `<div class="card shop-card tilt">
         ${coverHtml(s)}
         <div class="shop-body"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><h3>${esc(s.name)}</h3>${status(s.status)}</div>
-        <div class="muted">💬 Orders go to WhatsApp ${esc(fmtWa(s.whatsapp_number))}</div>
+        <div class="muted">💬 Orders go to your WhatsApp ${esc(fmtWa(wa[s.id]))} · only you can see this</div>
         <div class="meta"><span>/${esc(s.slug)}</span><span>${products.filter(p => p.shop_id === s.id && p.status === 'approved').length} live products</span></div>
         ${s.status === 'approved' ? `<a class="btn dark" href="#/shop/${esc(s.slug)}">View live shop →</a>` : `<span class="muted">${s.status === 'pending' ? '⏳ Waiting for Vrisama to review' : 'Not live. Contact Vrisama.'}</span>`}</div></div>`).join('')}</div>`
       : emptyBox('🏪', planActive ? 'You don\'t have a shop yet. Fill in the form below.' : 'Activate your plan above to request your shop.')}
@@ -832,7 +835,7 @@ async function viewMy(){
 async function viewAdmin(){
   setTop('Admin control', 'Review shops, products and offers before they go live.');
   const [s, p, o, a, c, subs, live] = await Promise.all([
-    db.from('shops').select('id, name, slug, category, whatsapp_number, image_path, created_at').eq('status', 'pending').order('created_at'),
+    db.from('shops').select('id, name, slug, category, image_path, created_at').eq('status', 'pending').order('created_at'),
     db.from('products').select('id, name, price, created_at, shops(name, category)').eq('status', 'pending').order('created_at'),
     db.from('offers').select('id, discount_pct, expires_at, created_at, products(name, price, shops(name))').eq('status', 'pending').order('created_at'),
     db.from('audit_log').select('action, target_table, created_at').order('created_at', { ascending: false }).limit(15),
@@ -841,6 +844,7 @@ async function viewAdmin(){
     db.from('shops').select('id', { count: 'exact', head: true }).eq('status', 'approved'),
   ]);
   for (const r of [s, p, o, a, c, subs, live]) if (r.error) return fail(r.error, 'Could not load admin data');
+  const wa = await contacts(s.data.map(x => x.id));
   pendingCount = s.data.length + p.data.length + o.data.length; renderNav('admin');
   const btns = (table, id) => `<div class="actions"><button class="btn ok small" data-act="approve" data-t="${table}" data-id="${id}">✓ Approve</button><button class="btn danger small" data-act="reject" data-t="${table}" data-id="${id}">Reject</button></div>`;
   const group = (rows, render, none) => rows.length ? `<div class="grid3">${rows.map(render).join('')}</div>` : emptyBox('✅', none);
@@ -857,7 +861,7 @@ async function viewAdmin(){
     <div class="section-title"><div><h2>Shops waiting (${s.data.length})</h2><p>Check the photo and tap the number to confirm it's a real WhatsApp.</p></div></div>
     ${group(s.data, x => `<div class="card review tilt">${x.image_path ? `<a href="${esc(imgUrl(x.image_path))}" target="_blank" rel="noopener">${coverHtml(x)}</a>` : coverHtml(x)}
       <div class="r-body"><h4>${esc(x.name)}</h4><span class="muted">/${esc(x.slug)} · ${fmtDate(x.created_at)}</span>
-      <span class="muted">💬 <a href="https://wa.me/${esc(x.whatsapp_number)}" target="_blank" rel="noopener" style="text-decoration:underline">${esc(fmtWa(x.whatsapp_number))}</a></span></div>${btns('shops', x.id)}</div>`, 'No shops waiting.')}
+      <span class="muted">💬 <a href="https://wa.me/${esc(wa[x.id] || '')}" target="_blank" rel="noopener" style="text-decoration:underline">${esc(fmtWa(wa[x.id]))}</a></span></div>${btns('shops', x.id)}</div>`, 'No shops waiting.')}
 
     <div class="section-title"><div><h2>Products waiting (${p.data.length})</h2></div></div>
     ${group(p.data, x => `<div class="card review"><div class="r-body"><h4>${esc(x.name)}</h4><span class="price">${rupees(x.price)}</span><span class="muted">${esc(x.shops?.name)} · ${fmtDate(x.created_at)}</span></div>${btns('products', x.id)}</div>`, 'No products waiting.')}
