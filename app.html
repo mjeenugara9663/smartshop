@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vrisama SmartShop • Live pilot</title>
+<meta name="description" content="Vrisama SmartShop pilot connected to Supabase.">
+<link rel="icon" href="assets/icon.svg">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--ink:#17323a;--brand:#102c35;--accent:#1f8a70;--muted:#5d7379;--bg:#f4f7f4;--card:#fff;--line:#dde6e3;--warn:#b45309;--bad:#b91c1c;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg)}
+*{box-sizing:border-box}body{margin:0}
+header{background:var(--brand);color:#fff;padding:14px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header .logo{display:flex;align-items:center;gap:10px;font-weight:700;text-decoration:none;color:#fff}
+header .logo small{display:block;font-size:10px;letter-spacing:2px;opacity:.7;font-weight:600}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+nav a{color:#fff;text-decoration:none;padding:7px 12px;border-radius:999px;font-size:14px;opacity:.85}
+nav a.on,nav a:hover{background:rgba(255,255,255,.14);opacity:1}
+main{max-width:980px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:24px;margin:4px 0 6px}h2{font-size:19px;margin:22px 0 10px}h3{margin:0 0 6px;font-size:16px}
+p.sub{color:var(--muted);margin:0 0 16px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card a{color:inherit}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.spread{justify-content:space-between}
+.pill{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:#e7f3ef;color:var(--accent);text-transform:capitalize}
+.pill.pending{background:#fef3c7;color:var(--warn)}.pill.rejected,.pill.suspended{background:#fee2e2;color:var(--bad)}
+.price{font-weight:700}.strike{text-decoration:line-through;color:var(--muted);font-weight:400;margin-right:6px}
+.offer{background:#fff7e6;border:1px dashed #f0b44c;border-radius:10px;padding:6px 10px;font-size:13px;margin-top:6px}
+button,.btn{font:inherit;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:var(--brand);color:#fff;text-decoration:none;display:inline-block}
+button.ghost{background:#eef3f1;color:var(--ink)}button.ok{background:var(--accent)}button.no{background:#fde2e2;color:var(--bad)}
+button:disabled{opacity:.5;cursor:not-allowed}
+form{display:grid;gap:10px}
+label{font-size:13px;font-weight:600;display:grid;gap:4px}
+input,select{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;width:100%}
+.qty{display:flex;align-items:center;gap:6px}.qty button{padding:4px 10px}
+.cartbar{position:sticky;bottom:12px;margin-top:16px;background:var(--brand);color:#fff;border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.cartbar .btn{background:#25d366;color:#08331c;font-weight:700}
+.empty{color:var(--muted);padding:16px;text-align:center;border:1px dashed var(--line);border-radius:14px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;max-width:90vw}
+.toast.show{opacity:1}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:6px;border-bottom:1px solid var(--line)}
+.note{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="#/"><img src="assets/icon.svg" width="30" height="30" alt=""><span><small>VRISAMA</small>SmartShop</span></a>
+  <nav id="nav"></nav>
+</header>
+<main id="app"><p class="sub">Loading…</p></main>
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== CONFIG (publishable key is safe in the browser; Row Level Security protects the data) =====
+const SUPABASE_URL = 'https://zujlajyakkddydaydqhg.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_nTiFaYQHVBSboK_uzxOtkQ_BCurnPES';
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ===== STATE =====
+let session = null, profile = null;
+const cart = {}; // productId -> qty (current shop only)
+let cartShopId = null;
+
+// ===== HELPERS =====
+const $app = document.getElementById('app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rupees = n => n == null ? '' : '₹' + Number(n).toLocaleString('en-IN', {maximumFractionDigits: 2});
+const pill = s => `<span class="pill ${esc(s)}">${esc(s)}</span>`;
+const fmtDate = d => new Date(d).toLocaleString('en-IN', {timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short'});
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3200);}
+function fail(error, what){console.error(error);toast(`${what}: ${error.message || error}`);}
+const slugify = s => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);
+
+// ===== AUTH =====
+async function loadProfile(){
+  profile = null;
+  if (!session) return;
+  const { data, error } = await db.from('profiles').select('id, full_name, phone, is_admin').eq('id', session.user.id).maybeSingle();
+  if (error) return fail(error, 'Could not load profile');
+  profile = data;
+}
+db.auth.onAuthStateChange(async (_e, s) => { session = s; await loadProfile(); route(); });
+
+// ===== NAV + ROUTER =====
+function renderNav(current){
+  const links = [['#/', 'Explore', 'explore']];
+  if (session) links.push(['#/my', 'My shops', 'my']);
+  if (profile?.is_admin) links.push(['#/admin', 'Admin', 'admin']);
+  links.push(session ? ['#/logout', 'Log out', 'logout'] : ['#/login', 'Shopkeeper login', 'login']);
+  document.getElementById('nav').innerHTML = links.map(([h, t, k]) => `<a href="${h}" class="${k===current?'on':''}">${t}</a>`).join('');
+}
+async function route(){
+  const parts = (location.hash || '#/').slice(2).split('/');
+  const page = parts[0] || 'explore';
+  renderNav(page === 'shop' ? 'explore' : page);
+  try {
+    if (page === 'shop') return await viewShop(parts[1]);
+    if (page === 'login') return viewLogin();
+    if (page === 'logout') { await db.auth.signOut(); location.hash = '#/'; return; }
+    if (page === 'my') return session ? await viewMy() : (location.hash = '#/login');
+    if (page === 'admin') return profile?.is_admin ? await viewAdmin() : (location.hash = '#/');
+    return await viewExplore();
+  } catch (e) { fail(e, 'Something went wrong'); }
+}
+window.addEventListener('hashchange', route);
+
+// ===== CUSTOMER: EXPLORE =====
+async function viewExplore(){
+  const { data: shops, error } = await db.from('shops').select('id, slug, name, category').eq('status', 'approved').order('name');
+  if (error) return fail(error, 'Could not load shops');
+  $app.innerHTML = `<h1>Shops near you</h1><p class="sub">Browse products and offers, then order directly on WhatsApp.</p>
+    ${shops.length ? `<div class="grid">${shops.map(s => `<a class="card" href="#/shop/${esc(s.slug)}" style="text-decoration:none"><h3>${esc(s.name)}</h3><span class="pill">${esc(s.category)}</span></a>`).join('')}</div>`
+      : `<div class="empty">No shops are live yet. Shopkeepers can log in and request a shop.</div>`}`;
+}
+
+// ===== CUSTOMER: SHOP + CART =====
+async function viewShop(slug){
+  const { data: shop, error } = await db.from('shops').select('id, name, category, whatsapp_number, status').eq('slug', slug).maybeSingle();
+  if (error) return fail(error, 'Could not load shop');
+  if (!shop) { $app.innerHTML = `<div class="empty">Shop not found.</div>`; return; }
+  if (cartShopId !== shop.id) { for (const k in cart) delete cart[k]; cartShopId = shop.id; }
+
+  const { data: products, error: pe } = await db.from('products').select('id, name, price').eq('shop_id', shop.id).eq('status', 'approved').order('name');
+  if (pe) return fail(pe, 'Could not load products');
+  const ids = products.map(p => p.id);
+  let offers = [];
+  if (ids.length) {
+    const { data, error: oe } = await db.from('offers').select('product_id, discount_pct, expires_at')
+      .in('product_id', ids).eq('status', 'approved').gt('expires_at', new Date().toISOString());
+    if (oe) return fail(oe, 'Could not load offers'); offers = data;
+  }
+  const best = {}; offers.forEach(o => { if (!best[o.product_id] || o.discount_pct > best[o.product_id].discount_pct) best[o.product_id] = o; });
+  const finalPrice = p => p.price == null ? null : (best[p.id] ? Math.round(p.price * (100 - best[p.id].discount_pct)) / 100 : p.price);
+
+  $app.innerHTML = `<p><a href="#/">← All shops</a></p><h1>${esc(shop.name)}</h1>
+    <p class="sub">${esc(shop.category)} ${shop.status !== 'approved' ? pill(shop.status) : ''}</p>
+    ${products.length ? `<div class="grid">${products.map(p => `<div class="card">
+      <h3>${esc(p.name)}</h3>
+      <div class="price">${best[p.id] && p.price != null ? `<span class="strike">${rupees(p.price)}</span>` : ''}${rupees(finalPrice(p))}</div>
+      ${best[p.id] ? `<div class="offer">🎉 ${best[p.id].discount_pct}% off · till ${fmtDate(best[p.id].expires_at)}</div>` : ''}
+      <div class="qty" style="margin-top:10px"><button class="ghost" data-dec="${p.id}">−</button><b id="q-${p.id}">${cart[p.id] || 0}</b><button class="ghost" data-inc="${p.id}">+</button></div>
+    </div>`).join('')}</div>` : `<div class="empty">No products are live in this shop yet.</div>`}
+    <div class="cartbar" id="cartbar" hidden></div>`;
+
+  const update = () => {
+    products.forEach(p => { const q = document.getElementById('q-' + p.id); if (q) q.textContent = cart[p.id] || 0; });
+    const items = products.filter(p => cart[p.id] > 0);
+    const bar = document.getElementById('cartbar');
+    if (!items.length) { bar.hidden = true; return; }
+    const total = items.reduce((s, p) => s + (finalPrice(p) || 0) * cart[p.id], 0);
+    const msg = `Hi ${shop.name}, I'd like to order:\n` + items.map(p => `• ${p.name} × ${cart[p.id]}`).join('\n') + `\n\n(Sent from Vrisama SmartShop)`;
+    bar.hidden = false;
+    bar.innerHTML = `<span>${items.reduce((s, p) => s + cart[p.id], 0)} item(s) · approx ${rupees(total)}</span>` +
+      (shop.whatsapp_number ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${encodeURIComponent(shop.whatsapp_number)}?text=${encodeURIComponent(msg)}">Order on WhatsApp</a>`
+        : `<span class="note">This shop hasn't added a WhatsApp number yet.</span>`);
+  };
+  $app.onclick = e => {
+    const inc = e.target.dataset.inc, dec = e.target.dataset.dec;
+    if (inc) cart[inc] = Math.min((cart[inc] || 0) + 1, 99);
+    if (dec) cart[dec] = Math.max((cart[dec] || 0) - 1, 0);
+    if (inc || dec) update();
+  };
+  update();
+}
+
+// ===== SHOPKEEPER LOGIN (email one-time code / magic link) =====
+function viewLogin(){
+  $app.onclick = null;
+  if (session) { location.hash = '#/my'; return; }
+  $app.innerHTML = `<h1>Shopkeeper login</h1><p class="sub">No password needed. We'll email you a one-time code.</p>
+    <div class="card" style="max-width:420px">
+      <form id="f-email"><label>Email<input type="email" name="email" required autocomplete="email"></label><button>Send code</button></form>
+      <form id="f-code" hidden style="margin-top:14px"><label>Code from your email<input name="code" inputmode="numeric" autocomplete="one-time-code" required></label><button>Log in</button>
+      <p class="note">Or simply tap the link in the email.</p></form>
+    </div>`;
+  let email = '';
+  document.getElementById('f-email').onsubmit = async e => {
+    e.preventDefault(); email = e.target.email.value.trim();
+    const btn = e.target.querySelector('button'); btn.disabled = true;
+    const { error } = await db.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname + '#/my' } });
+    btn.disabled = false;
+    if (error) return fail(error, 'Could not send code');
+    document.getElementById('f-code').hidden = false; toast('Check your email for the code.');
+  };
+  document.getElementById('f-code').onsubmit = async e => {
+    e.preventDefault();
+    const { error } = await db.auth.verifyOtp({ email, token: e.target.code.value.trim(), type: 'email' });
+    if (error) return fail(error, 'Login failed');
+    location.hash = '#/my';
+  };
+}
+
+// ===== SHOPKEEPER: MY SHOPS =====
+async function viewMy(){
+  $app.onclick = null;
+  const uid = session.user.id;
+  const { data: shops, error } = await db.from('shops').select('id, slug, name, category, whatsapp_number, status').eq('owner_id', uid).order('created_at');
+  if (error) return fail(error, 'Could not load your shops');
+  const shopIds = shops.map(s => s.id);
+  let products = [], offers = [];
+  if (shopIds.length) {
+    const r = await db.from('products').select('id, shop_id, name, price, status').in('shop_id', shopIds).order('created_at', { ascending: false });
+    if (r.error) return fail(r.error, 'Could not load products'); products = r.data;
+    if (products.length) {
+      const o = await db.from('offers').select('id, product_id, discount_pct, expires_at, status').in('product_id', products.map(p => p.id)).order('created_at', { ascending: false });
+      if (o.error) return fail(o.error, 'Could not load offers'); offers = o.data;
+    }
+  }
+  const approvedShops = shops.filter(s => s.status === 'approved');
+  const pname = id => products.find(p => p.id === id)?.name || '';
+
+  $app.innerHTML = `<h1>My shops</h1><p class="sub">Logged in as ${esc(session.user.email || session.user.phone)}. Everything you submit is reviewed before it goes live.</p>
+    ${shops.length ? `<div class="grid">${shops.map(s => `<div class="card"><div class="row spread"><h3>${esc(s.name)}</h3>${pill(s.status)}</div>
+      <div class="note">${esc(s.category)} · /${esc(s.slug)}</div>
+      ${s.status === 'approved' ? `<p><a href="#/shop/${esc(s.slug)}">View live shop →</a></p>` : ''}</div>`).join('')}</div>`
+      : `<div class="empty">You don't have a shop yet. Request one below.</div>`}
+
+    <h2>Request a new shop</h2>
+    <div class="card"><form id="f-shop">
+      <label>Shop name<input name="name" required minlength="2" maxlength="80"></label>
+      <label>Web address (smartshop.vrisama.in/…)<input name="slug" required pattern="[a-z0-9-]{3,40}" title="3–40 lowercase letters, numbers or dashes"></label>
+      <label>Category<select name="category"><option>Grocery</option><option>Fashion</option><option>Electronics</option><option>Bakery &amp; sweets</option><option>Pharmacy &amp; wellness</option><option>Services</option><option>Other</option></select></label>
+      <label>WhatsApp number for orders (with country code, digits only)<input name="wa" required pattern="[0-9]{10,15}" placeholder="919876543210"></label>
+      <button>Submit for approval</button></form></div>
+
+    <h2>Add a product</h2>
+    ${approvedShops.length ? `<div class="card"><form id="f-product">
+      <label>Shop<select name="shop">${approvedShops.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></label>
+      <label>Product name<input name="name" required minlength="2" maxlength="80"></label>
+      <label>Price (₹)<input name="price" type="number" min="0" step="0.01" required></label>
+      <button>Submit for approval</button></form></div>` : `<div class="empty">You can add products once one of your shops is approved.</div>`}
+
+    <h2>Create an offer</h2>
+    ${products.some(p => p.status === 'approved') ? `<div class="card"><form id="f-offer">
+      <label>Product<select name="product">${products.filter(p => p.status === 'approved').map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label>
+      <label>Discount %<input name="pct" type="number" min="1" max="90" required></label>
+      <label>Runs for (days)<input name="days" type="number" min="1" max="365" value="7" required></label>
+      <button>Submit for approval</button></form></div>` : `<div class="empty">You can create offers once a product is approved.</div>`}
+
+    <h2>My submissions</h2>
+    ${products.length || offers.length ? `<div class="card"><table><tr><th>Item</th><th>Details</th><th>Status</th></tr>
+      ${products.map(p => `<tr><td>${esc(p.name)}</td><td>${rupees(p.price)}</td><td>${pill(p.status)}</td></tr>`).join('')}
+      ${offers.map(o => `<tr><td>Offer: ${esc(pname(o.product_id))}</td><td>${o.discount_pct}% till ${fmtDate(o.expires_at)}</td><td>${pill(o.status)}</td></tr>`).join('')}
+    </table></div>` : `<div class="empty">Nothing submitted yet.</div>`}`;
+
+  const f = document.getElementById('f-shop');
+  f.name.oninput = () => { if (!f.slug.dataset.touched) f.slug.value = slugify(f.name.value); };
+  f.slug.oninput = () => { f.slug.dataset.touched = 1; };
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const { error } = await db.from('shops').insert({ owner_id: uid, name: f.name.value.trim(), slug: f.slug.value.trim(), category: f.category.value, whatsapp_number: f.wa.value.trim(), status: 'pending' });
+    if (error) return fail(error, error.code === '23505' ? 'That web address is taken' : 'Could not submit shop');
+    toast('Shop submitted for approval.'); viewMy();
+  };
+  const fp = document.getElementById('f-product');
+  if (fp) fp.onsubmit = async e => {
+    e.preventDefault();
+    const { error } = await db.from('products').insert({ shop_id: fp.shop.value, name: fp.name.value.trim(), price: Number(fp.price.value), status: 'pending' });
+    if (error) return fail(error, error.code === '23505' ? 'This shop already has that product' : 'Could not submit product');
+    toast('Product submitted for approval.'); viewMy();
+  };
+  const fo = document.getElementById('f-offer');
+  if (fo) fo.onsubmit = async e => {
+    e.preventDefault();
+    const expires = new Date(Date.now() + Number(fo.days.value) * 864e5).toISOString();
+    const { error } = await db.from('offers').insert({ product_id: fo.product.value, discount_pct: Number(fo.pct.value), expires_at: expires, status: 'pending' });
+    if (error) return fail(error, 'Could not submit offer');
+    toast('Offer submitted for approval.'); viewMy();
+  };
+}
+
+// ===== ADMIN =====
+async function viewAdmin(){
+  const [s, p, o, a] = await Promise.all([
+    db.from('shops').select('id, name, slug, category, whatsapp_number, created_at').eq('status', 'pending').order('created_at'),
+    db.from('products').select('id, name, price, created_at, shops(name)').eq('status', 'pending').order('created_at'),
+    db.from('offers').select('id, discount_pct, expires_at, created_at, products(name, shops(name))').eq('status', 'pending').order('created_at'),
+    db.from('audit_log').select('action, target_table, created_at').order('created_at', { ascending: false }).limit(20),
+  ]);
+  for (const r of [s, p, o, a]) if (r.error) return fail(r.error, 'Could not load admin data');
+  const btns = (table, id) => `<div class="row" style="margin-top:8px"><button class="ok" data-act="approve" data-t="${table}" data-id="${id}">Approve</button><button class="no" data-act="reject" data-t="${table}" data-id="${id}">Reject</button></div>`;
+  const list = (rows, render) => rows.length ? `<div class="grid">${rows.map(render).join('')}</div>` : `<div class="empty">Nothing waiting.</div>`;
+
+  $app.innerHTML = `<h1>Admin control</h1><p class="sub">Approvals are limited to one per shopkeeper per day (India time), enforced by the database.</p>
+    <h2>Shops waiting (${s.data.length})</h2>
+    ${list(s.data, x => `<div class="card"><h3>${esc(x.name)}</h3><div class="note">${esc(x.category)} · /${esc(x.slug)} · WhatsApp ${esc(x.whatsapp_number)}</div><div class="note">${fmtDate(x.created_at)}</div>${btns('shops', x.id)}</div>`)}
+    <h2>Products waiting (${p.data.length})</h2>
+    ${list(p.data, x => `<div class="card"><h3>${esc(x.name)}</h3><div class="note">${esc(x.shops?.name)} · ${rupees(x.price)}</div>${btns('products', x.id)}</div>`)}
+    <h2>Offers waiting (${o.data.length})</h2>
+    ${list(o.data, x => `<div class="card"><h3>${x.discount_pct}% off ${esc(x.products?.name)}</h3><div class="note">${esc(x.products?.shops?.name)} · till ${fmtDate(x.expires_at)}</div>${btns('offers', x.id)}</div>`)}
+    <h2>Recent activity</h2>
+    ${a.data.length ? `<div class="card"><table><tr><th>When</th><th>Action</th><th>Type</th></tr>${a.data.map(x => `<tr><td>${fmtDate(x.created_at)}</td><td>${esc(x.action)}</td><td>${esc(x.target_table)}</td></tr>`).join('')}</table></div>` : `<div class="empty">No activity yet.</div>`}`;
+
+  $app.onclick = async e => {
+    const b = e.target.closest('button[data-act]'); if (!b) return;
+    b.disabled = true;
+    const { data, error } = await db.rpc(b.dataset.act === 'approve' ? 'approve_item' : 'reject_item', { p_table: b.dataset.t, p_id: b.dataset.id });
+    if (error) { b.disabled = false; return fail(error, 'Action failed'); }
+    toast(data === 'approved' || data === 'rejected' ? `Done: ${data}.` : String(data));
+    viewAdmin();
+  };
+}
+
+// ===== START =====
+(async () => { const { data } = await db.auth.getSession(); session = data.session; await loadProfile(); route(); })();
+</script>
+</body>
+</html>
