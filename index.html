@@ -124,6 +124,11 @@ button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:no
 .cart-row small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
 .cart-total{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0;font-weight:800}.cart-total span:last-child{font-size:20px;color:#193f38}
 .mobile-bar{display:none}
+.share-btn{display:inline-flex;align-items:center;gap:8px;margin-top:12px;background:#ffffffe0;color:#17323a;border:0;border-radius:999px;padding:9px 16px;font-weight:800;font-size:13px;cursor:pointer}
+.p-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.p-art{overflow:hidden}
+.numform{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.numform input{flex:1;min-width:150px;padding:8px 10px;font-size:14px}
+.linkbtn{background:none;border:0;padding:0;color:#2b6958;font-weight:700;font-size:12.5px;text-decoration:underline;cursor:pointer}
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
   .tilt{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(var(--lift,0px));transform-style:preserve-3d;transition:transform .25s ease,box-shadow .25s ease;will-change:transform}
   .tilt.on{--lift:-4px;box-shadow:0 22px 44px #1733292a;transition:transform .08s linear,box-shadow .25s ease}
@@ -176,6 +181,7 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}td,th{text-align:left
   .topbar{min-height:64px}.topbar .tb-logo{display:grid;width:36px;height:36px;border-radius:12px;font-size:18px}.topbar .tb-left{display:flex;gap:12px;align-items:center}
   .topbar p{display:none}.top-right .chip.email{display:none}
   .content{padding-bottom:150px}
+  .toast{bottom:calc(150px + env(safe-area-inset-bottom))}
   .hero{padding:200px 22px 24px;min-height:0}.hero .still svg{right:50%;top:100px;transform:translate(50%,-50%);width:min(62%,220px)}.hero:before{background:linear-gradient(0deg,#1a1240f0 0%,#1a1240b0 50%,transparent 78%)}
   .grid2,.grid3,.login-wrap,.form-2{grid-template-columns:1fr}
   .store-layout{grid-template-columns:1fr}.cart{display:none}
@@ -236,6 +242,15 @@ function fail(error, what){console.error(error);toast(`${what}: ${error.message 
 const imgUrl = path => path ? db.storage.from('shop-images').getPublicUrl(path).data.publicUrl : '';
 const ORDER_URL = SUPABASE_URL + '/functions/v1/order';
 async function contacts(ids){ if (!ids.length) return {}; const { data, error } = await db.rpc('shop_contacts', { p_ids: ids }); if (error) { console.error(error); return {}; } return Object.fromEntries(data.map(r => [r.id, r.whatsapp_number])); }
+async function contactsFull(ids){ if (!ids.length) return {}; const { data, error } = await db.rpc('shop_contacts', { p_ids: ids }); if (error) { console.error(error); return {}; } return Object.fromEntries(data.map(r => [r.id, r])); }
+// Share a shop link: phone share sheet where available, else copy the link.
+async function shareShop(name, slug){
+  const url = location.origin + location.pathname + '#/shop/' + slug, text = `Order from ${name} on WhatsApp`;
+  try { if (navigator.share) { await navigator.share({ title: name, text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); toast('🔗 Shop link copied. Paste it in WhatsApp or Instagram.'); }
+  catch (_) { window.prompt('Copy this shop link:', url); }
+}
+const ORDER_ERRORS = { too_many: 'Too many orders from this device right now. Please wait a few minutes and try again.', no_number: 'This shop is not taking WhatsApp orders right now.', bad_link: 'That shop link is not valid.', server: 'Something went wrong. Please try again.' };
 const fmtWa = n => n ? '+' + String(n).replace(/^(\d{2})(\d{5})(\d+)$/, '$1 $2 $3') : '';
 const normWa = v => { const d = String(v).replace(/\D/g, ''); return d.length === 10 ? '91' + d : d; };
 async function shrinkImage(file){
@@ -296,6 +311,7 @@ async function loadProfile(){
     pendingCount = counts.reduce((s, r) => s + (r.count || 0), 0);
   }
 }
+{ const q = new URLSearchParams(location.search), oe = q.get('order_error'); if (oe) { setTimeout(() => toast(ORDER_ERRORS[oe] || ORDER_ERRORS.server), 600); history.replaceState(null, '', location.pathname + location.hash); } }
 // Never await Supabase calls inside this callback (it holds the auth lock and would freeze the page).
 db.auth.onAuthStateChange((event, s) => {
   session = s;
@@ -592,7 +608,7 @@ async function viewShop(slug){
   setTop(shop.name, `${shop.category} · Order on WhatsApp`);
   if (cartShopId !== shop.id) { for (const k in cart) delete cart[k]; cartShopId = shop.id; }
 
-  const { data: products, error: pe } = await db.from('products').select('id, name, price').eq('shop_id', shop.id).eq('status', 'approved').order('name');
+  const { data: products, error: pe } = await db.from('products').select('id, name, price, image_path').eq('shop_id', shop.id).eq('status', 'approved').order('name');
   if (pe) return fail(pe, 'Could not load products');
   let offers = [];
   if (products.length) {
@@ -612,6 +628,7 @@ async function viewShop(slug){
         <span class="bubble">${esc(shop.category)}</span> ${shop.status !== 'approved' ? status(shop.status) : ''}
         <h2>${esc(shop.name)}</h2>
         <div class="wa-line">💬 Orders go straight to the shop on WhatsApp${offers.length ? ` · 🎉 ${offers.length} offer${offers.length === 1 ? '' : 's'} live` : ''}</div>
+        <button class="share-btn" id="share-shop" type="button">↗ Share this shop</button>
       </div>
     </section><div class="turn" id="turn" aria-label="3D view for ${esc(shop.category)}"><span class="big">${cat(shop.category)[1]}</span></div></div>
     <div class="store-layout">
@@ -619,7 +636,7 @@ async function viewShop(slug){
         <div class="section-title" style="margin-top:0"><div><h2>Products</h2><p>${products.length} item${products.length === 1 ? '' : 's'} · prices are set by the shop</p></div></div>
         ${products.length ? `<div class="products">${products.map((p, i) => `
           <div class="product tilt">
-            <div class="p-art" style="background:${productTint[i % 6]}"><span>${productArt(shop.category, p.name)}</span>${best[p.id] ? `<span class="off">${best[p.id].discount_pct}% OFF</span>` : ''}</div>
+            <div class="p-art" style="background:${productTint[i % 6]}">${p.image_path ? `<img src="${esc(imgUrl(p.image_path))}" alt="${esc(p.name)}" loading="lazy">` : `<span>${productArt(shop.category, p.name)}</span>`}${best[p.id] ? `<span class="off">${best[p.id].discount_pct}% OFF</span>` : ''}</div>
             <div class="p-info">
               <h4>${esc(p.name)}</h4>
               <div class="price">${best[p.id] && p.price != null ? `<s>${rupees(p.price)}</s>` : ''}${rupees(finalPrice(p))}</div>
@@ -631,6 +648,7 @@ async function viewShop(slug){
       <aside class="panel cart" id="cart"></aside>
     </div>`;
   mountTurntable(document.getElementById('turn'), shop.category);
+  document.getElementById('share-shop').onclick = () => shareShop(shop.name, slug);
   const bar = document.createElement('div'); bar.className = 'mobile-bar'; bar.hidden = true; document.body.appendChild(bar);
 
   const orderLink = items => {
@@ -707,7 +725,7 @@ async function viewMy(){
   const uid = session.user.id;
   const { data: shops, error } = await db.from('shops').select('id, slug, name, category, status, image_path').eq('owner_id', uid).order('created_at');
   if (error) return fail(error, 'Could not load your shops');
-  const wa = await contacts(shops.map(s => s.id));
+  const cf = await contactsFull(shops.map(s => s.id)); const wa = Object.fromEntries(Object.entries(cf).map(([k, v]) => [k, v.whatsapp_number]));
   let products = [], offers = [];
   if (shops.length) {
     const r = await db.from('products').select('id, shop_id, name, price, status').in('shop_id', shops.map(s => s.id)).order('created_at', { ascending: false });
@@ -740,8 +758,10 @@ async function viewMy(){
         ${coverHtml(s)}
         <div class="shop-body"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><h3>${esc(s.name)}</h3>${status(s.status)}</div>
         <div class="muted">💬 Orders go to your WhatsApp ${esc(fmtWa(wa[s.id]))} · only you can see this</div>
+        ${cf[s.id]?.pending_whatsapp ? `<div class="muted">⏳ Change to ${esc(fmtWa(cf[s.id].pending_whatsapp))} is waiting for Vrisama to approve</div>` : `<div><button class="linkbtn" type="button" data-num="${s.id}">Change WhatsApp number</button></div>`}
+        <form class="numform" data-numform="${s.id}" hidden><input name="n" inputmode="tel" placeholder="New number, e.g. 98765 43210" required aria-label="New WhatsApp number"><button class="btn small dark">Send for approval</button></form>
         <div class="meta"><span>/${esc(s.slug)}</span><span>${products.filter(p => p.shop_id === s.id && p.status === 'approved').length} live products</span></div>
-        ${s.status === 'approved' ? `<a class="btn dark" href="#/shop/${esc(s.slug)}">View live shop →</a>` : `<span class="muted">${s.status === 'pending' ? '⏳ Waiting for Vrisama to review' : 'Not live. Contact Vrisama.'}</span>`}</div></div>`).join('')}</div>`
+        ${s.status === 'approved' ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto"><a class="btn dark" href="#/shop/${esc(s.slug)}">View live shop →</a><button class="btn outline" type="button" data-share="${esc(s.slug)}" data-name="${esc(s.name)}">↗ Share</button></div>` : `<span class="muted">${s.status === 'pending' ? '⏳ Waiting for Vrisama to review' : 'Not live. Contact Vrisama.'}</span>`}</div></div>`).join('')}</div>`
       : emptyBox('🏪', planActive ? 'You don\'t have a shop yet. Fill in the form below.' : 'Activate your plan above to request your shop.')}
 
     <div class="section-title"><div><h2>Request a new shop</h2><p>Vrisama checks every shop before it goes live.</p></div></div>
@@ -760,6 +780,8 @@ async function viewMy(){
         <label>Shop<select name="shop">${approvedShops.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></label>
         <label>Product name<input name="name" required minlength="2" maxlength="80" placeholder="e.g. Basmati rice 5 kg"></label>
         <label>Price (₹)<input name="price" type="number" min="0" step="0.01" required></label>
+        <label>Product photo<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"><span class="hint">Optional but recommended: customers buy with their eyes.</span></label>
+        <img id="pphoto-preview" class="preview" hidden alt="">
         <button class="btn dark">Submit product</button></form></div>` : emptyBox('📦', 'You can add products once a shop is approved.')}</div>
       <div><div class="section-title" style="margin-top:0"><div><h2>Create an offer</h2><p>Discounts show as a badge on the product.</p></div></div>
       ${liveProducts.length ? `<div class="panel"><form id="f-offer">
@@ -815,10 +837,35 @@ async function viewMy(){
     };
   }
   const fp = document.getElementById('f-product');
+  if (fp) fp.photo.onchange = () => { const pv = document.getElementById('pphoto-preview'), f0 = fp.photo.files[0]; if (f0) { pv.src = URL.createObjectURL(f0); pv.hidden = false; } else pv.hidden = true; };
+  $app.onclick = async e => {
+    const sh = e.target.closest('[data-share]'); if (sh) return shareShop(sh.dataset.name, sh.dataset.share);
+    const nb = e.target.closest('[data-num]'); if (nb) { const f2 = document.querySelector(`[data-numform="${nb.dataset.num}"]`); f2.hidden = !f2.hidden; if (!f2.hidden) f2.n.focus(); }
+  };
+  document.querySelectorAll('[data-numform]').forEach(f2 => f2.onsubmit = async e => {
+    e.preventDefault(); const b = f2.querySelector('button'); b.disabled = true;
+    const { data, error } = await db.rpc('request_number_change', { p_shop: f2.dataset.numform, p_number: f2.n.value });
+    b.disabled = false;
+    if (error) return fail(error, 'Could not send the change');
+    if (data === 'requested') { toast('✅ Number change sent. Vrisama will approve it soon.'); return viewMy(); }
+    toast(String(data));
+  });
   if (fp) fp.onsubmit = async e => {
     e.preventDefault();
-    const { error } = await db.from('products').insert({ shop_id: fp.shop.value, name: fp.name.value.trim(), price: Number(fp.price.value), status: 'pending' });
-    if (error) return fail(error, error.code === '23505' ? 'This shop already has that product' : 'Could not submit product');
+    const btn = fp.querySelector('button'); btn.disabled = true;
+    let path = null;
+    try {
+      const file = fp.photo.files[0];
+      if (file) {
+        btn.textContent = 'Uploading photo…';
+        const blob = await shrinkImage(file); path = `${uid}/p-${crypto.randomUUID()}.jpg`;
+        const up = await db.storage.from('shop-images').upload(path, blob, { contentType: 'image/jpeg' });
+        if (up.error) { path = null; return fail(up.error, 'Could not upload photo'); }
+      }
+      const { error } = await db.from('products').insert({ shop_id: fp.shop.value, name: fp.name.value.trim(), price: Number(fp.price.value), image_path: path, status: 'pending' });
+      if (error) { if (path) await db.storage.from('shop-images').remove([path]); return fail(error, error.code === '23505' ? 'This shop already has that product' : 'Could not submit product'); }
+    } catch (err) { return fail(err, 'Could not submit product'); }
+    finally { btn.disabled = false; btn.textContent = 'Submit product'; }
     toast('✅ Product submitted for approval.'); viewMy();
   };
   const fo = document.getElementById('f-offer');
@@ -836,7 +883,7 @@ async function viewAdmin(){
   setTop('Admin control', 'Review shops, products and offers before they go live.');
   const [s, p, o, a, c, subs, live] = await Promise.all([
     db.from('shops').select('id, name, slug, category, image_path, created_at').eq('status', 'pending').order('created_at'),
-    db.from('products').select('id, name, price, created_at, shops(name, category)').eq('status', 'pending').order('created_at'),
+    db.from('products').select('id, name, price, image_path, created_at, shops(name, category)').eq('status', 'pending').order('created_at'),
     db.from('offers').select('id, discount_pct, expires_at, created_at, products(name, price, shops(name))').eq('status', 'pending').order('created_at'),
     db.from('audit_log').select('action, target_table, created_at').order('created_at', { ascending: false }).limit(15),
     db.from('promo_codes').select('code, discount_pct, duration_days, max_uses, used_count, expires_at, active, note').order('created_at', { ascending: false }),
@@ -845,7 +892,8 @@ async function viewAdmin(){
   ]);
   for (const r of [s, p, o, a, c, subs, live]) if (r.error) return fail(r.error, 'Could not load admin data');
   const wa = await contacts(s.data.map(x => x.id));
-  pendingCount = s.data.length + p.data.length + o.data.length; renderNav('admin');
+  const nc = await db.rpc('pending_number_changes'); const numChanges = nc.error ? [] : nc.data;
+  pendingCount = s.data.length + p.data.length + o.data.length + numChanges.length; renderNav('admin');
   const btns = (table, id) => `<div class="actions"><button class="btn ok small" data-act="approve" data-t="${table}" data-id="${id}">✓ Approve</button><button class="btn danger small" data-act="reject" data-t="${table}" data-id="${id}">Reject</button></div>`;
   const group = (rows, render, none) => rows.length ? `<div class="grid3">${rows.map(render).join('')}</div>` : emptyBox('✅', none);
 
@@ -856,7 +904,7 @@ async function viewAdmin(){
       <div class="stat tilt"><b>${subs.data.filter(x => x.status === 'active').length}</b><span>active shopkeeper plans</span></div>
       <div class="stat tilt"><b>${c.data.filter(x => x.active).length}</b><span>active offer codes</span></div>
     </div>
-    <div class="note" style="margin-top:14px">Each shopkeeper can have <b>one change approved per day</b> (India time). Shops owned by admins are exempt for testing.</div>
+    <div class="note" style="margin-top:14px">Each shopkeeper can have up to <b>20 changes approved per day</b> (India time). Shops owned by admins are exempt for testing.</div>
 
     <div class="section-title"><div><h2>Shops waiting (${s.data.length})</h2><p>Check the photo and tap the number to confirm it's a real WhatsApp.</p></div></div>
     ${group(s.data, x => `<div class="card review tilt">${x.image_path ? `<a href="${esc(imgUrl(x.image_path))}" target="_blank" rel="noopener">${coverHtml(x)}</a>` : coverHtml(x)}
@@ -864,7 +912,12 @@ async function viewAdmin(){
       <span class="muted">💬 <a href="https://wa.me/${esc(wa[x.id] || '')}" target="_blank" rel="noopener" style="text-decoration:underline">${esc(fmtWa(wa[x.id]))}</a></span></div>${btns('shops', x.id)}</div>`, 'No shops waiting.')}
 
     <div class="section-title"><div><h2>Products waiting (${p.data.length})</h2></div></div>
-    ${group(p.data, x => `<div class="card review"><div class="r-body"><h4>${esc(x.name)}</h4><span class="price">${rupees(x.price)}</span><span class="muted">${esc(x.shops?.name)} · ${fmtDate(x.created_at)}</span></div>${btns('products', x.id)}</div>`, 'No products waiting.')}
+    ${group(p.data, x => `<div class="card review">${x.image_path ? `<a href="${esc(imgUrl(x.image_path))}" target="_blank" rel="noopener"><div class="cover"><img src="${esc(imgUrl(x.image_path))}" alt="${esc(x.name)}" loading="lazy"></div></a>` : ''}<div class="r-body"><h4>${esc(x.name)}</h4><span class="price">${rupees(x.price)}</span><span class="muted">${esc(x.shops?.name)} · ${fmtDate(x.created_at)}</span></div>${btns('products', x.id)}</div>`, 'No products waiting.')}
+
+    <div class="section-title"><div><h2>WhatsApp number changes (${numChanges.length})</h2><p>Tap the new number to check it's a real WhatsApp before approving.</p></div></div>
+    ${group(numChanges, x => `<div class="card review"><div class="r-body"><h4>${esc(x.name)}</h4><span class="muted">Now: ${esc(fmtWa(x.whatsapp_number))}</span>
+      <span class="muted">New: <a href="https://wa.me/${esc(x.pending_whatsapp)}" target="_blank" rel="noopener" style="text-decoration:underline">${esc(fmtWa(x.pending_whatsapp))}</a></span></div>
+      <div class="actions"><button class="btn ok small" data-numdec="1" data-id="${x.id}">✓ Approve</button><button class="btn danger small" data-numdec="0" data-id="${x.id}">Reject</button></div></div>`, 'No number changes waiting.')}
 
     <div class="section-title"><div><h2>Offers waiting (${o.data.length})</h2></div></div>
     ${group(o.data, x => `<div class="card review"><div class="r-body"><h4>${x.discount_pct}% off ${esc(x.products?.name)}</h4><span class="muted">${esc(x.products?.shops?.name)} · ${rupees(x.products?.price)} → ${rupees(Math.round((x.products?.price || 0) * (100 - x.discount_pct)) / 100)}</span><span class="muted">Till ${fmtDay(x.expires_at)}</span></div>${btns('offers', x.id)}</div>`, 'No offers waiting.')}
@@ -910,6 +963,9 @@ async function viewAdmin(){
       if (error) { t.disabled = false; return fail(error, 'Could not update code'); }
       return viewAdmin();
     }
+    const nd = e.target.closest('button[data-numdec]');
+    if (nd) { nd.disabled = true; const { data, error } = await db.rpc('decide_number_change', { p_shop: nd.dataset.id, p_approve: nd.dataset.numdec === '1' });
+      if (error) { nd.disabled = false; return fail(error, 'Action failed'); } toast(data === 'approved' ? '✅ New number is live.' : String(data)); return viewAdmin(); }
     const b = e.target.closest('button[data-act]'); if (!b) return;
     b.disabled = true;
     const { data, error } = await db.rpc(b.dataset.act === 'approve' ? 'approve_item' : 'reject_item', { p_table: b.dataset.t, p_id: b.dataset.id });
