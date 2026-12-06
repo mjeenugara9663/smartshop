@@ -90,7 +90,7 @@ button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:no
 /* category palettes */
 .c-grocery{background:linear-gradient(115deg,#dfeadd,#f0f7e3)}.c-fashion{background:linear-gradient(120deg,#f7dfd9,#f2e9f5)}
 .c-electronics{background:linear-gradient(120deg,#dde7f7,#e9f3fb)}.c-bakery{background:linear-gradient(120deg,#fbe6d2,#fdf3e3)}
-.c-pharmacy{background:linear-gradient(120deg,#d9efec,#ecf8f4)}.c-services{background:linear-gradient(120deg,#e6e2f6,#f1edf9)}.c-other{background:linear-gradient(120deg,#e9eee9,#f5f7ef)}
+.c-pharmacy{background:linear-gradient(120deg,#d9efec,#ecf8f4)}.c-services{background:linear-gradient(120deg,#e6e2f6,#f1edf9)}.c-gifts{background:linear-gradient(120deg,#fde0e8,#fff1df)}.c-learning{background:linear-gradient(120deg,#dfe6fb,#eef0fd)}.c-hardware{background:linear-gradient(120deg,#e8e4dc,#f6efe3)}.c-electrical{background:linear-gradient(120deg,#fff3c9,#fdf8e6)}.c-books{background:linear-gradient(120deg,#e3eef9,#f3f0e6)}.c-beauty{background:linear-gradient(120deg,#f9dcef,#f6ecf8)}.c-food{background:linear-gradient(120deg,#ffe3cc,#fff4e0)}.c-other{background:linear-gradient(120deg,#e9eee9,#f5f7ef)}
 
 /* ---------- Storefront ---------- */
 .back{color:#567e72;font-size:12.5px;font-weight:800;display:inline-flex;gap:6px;margin-bottom:14px}
@@ -279,6 +279,13 @@ const CATS = {
   'Electronics': ['c-electronics', '📱', ['🔌','🎧','💡','🔋','📺','⌚']],
   'Bakery & sweets': ['c-bakery', '🧁', ['🍰','🥐','🍩','🍪','🎂','🍬']],
   'Pharmacy & wellness': ['c-pharmacy', '💊', ['🩹','🧴','🌿','🩺','💧','🧼']],
+  'Gifts & return gifts': ['c-gifts', '🎁', ['🎁','🎀','🧸','🪔','💐','🎉']],
+  'Learning & courses': ['c-learning', '🎓', ['📘','💻','🎓','✏️','🧠','📝']],
+  'Paint & hardware': ['c-hardware', '🎨', ['🎨','🔨','🪛','🧱','🪜','🔩']],
+  'Electrical': ['c-electrical', '💡', ['💡','🔌','🔋','🪫','🧯','⚡']],
+  'Stationery & books': ['c-books', '📚', ['📚','✏️','📒','🖊️','📐','🎒']],
+  'Beauty & salon': ['c-beauty', '💇', ['💄','💅','🧴','💇','🪞','✨']],
+  'Restaurant & food': ['c-food', '🍱', ['🍛','🍲','🥘','🍕','🍔','🥤']],
   'Services': ['c-services', '🛠️', ['✨','📘','🧰','💼','🎓','🔧']],
   'Other': ['c-other', '🏬', ['📦','🎁','🛍️','🏷️','⭐','📦']],
 };
@@ -296,6 +303,9 @@ const PRODUCT_ICONS = [
   [/cake/i,'🎂'],[/cupcake|muffin/i,'🧁'],[/croissant|puff/i,'🥐'],[/donut|doughnut/i,'🍩'],
   [/phone|mobile/i,'📱'],[/charger|cable|plug/i,'🔌'],[/headphone|earphone|earbud/i,'🎧'],[/bulb|light|lamp/i,'💡'],[/battery/i,'🔋'],[/tv|television/i,'📺'],[/watch/i,'⌚'],
   [/tablet|medicine|syrup|capsule/i,'💊'],[/bandage/i,'🩹'],[/cream|lotion/i,'🧴'],
+  [/return gift|gift|hamper|present/i,'🎁'],[/toy|teddy|doll/i,'🧸'],[/flower|bouquet|garland/i,'💐'],[/diya|lamp oil|pooja|puja/i,'🪔'],[/balloon|party|decoration/i,'🎈'],
+  [/paint|primer|emulsion|enamel/i,'🎨'],[/hammer|tool|drill/i,'🔨'],[/screw|bolt|nut|nail/i,'🔩'],[/pipe|tap|plumb/i,'🚰'],[/wire|switch|mcb|socket/i,'🔌'],[/fan/i,'🌀'],
+  [/pen|pencil/i,'✏️'],[/notebook|register/i,'📒'],[/school bag|backpack/i,'🎒'],[/haircut|salon|facial|spa/i,'💇'],[/lipstick|makeup/i,'💄'],[/meal|thali|biryani|curry/i,'🍛'],[/pizza/i,'🍕'],[/burger/i,'🍔'],
   [/azure|cloud|aws|gcp/i,'☁️'],[/training|course|class|coaching|workshop|lesson/i,'🎓'],[/repair|service|fix/i,'🔧'],[/book/i,'📘'],
 ];
 const productArt = (category, name) => (PRODUCT_ICONS.find(([re]) => re.test(name)) || [0, cat(category)[1]])[1];
@@ -528,6 +538,7 @@ function startTurntable(box, category){
       [[-1.6, .6, 0xff6fb0], [1.5, .8, 0x6b9cff], [1.8, -.6, 0xffd27a], [-1.8, -.5, 0x7cc95a]].forEach(([x, z, c2]) => { const cap = mk(new THREE.CylinderGeometry(.14, .14, .6, 16), M(c2, { roughness: .3 }), x, .16, z); cap.rotation.z = Math.PI / 2; cap.rotation.y = x; g.add(cap); });
     },
     'Services'(){ laptop('Book a service'); },
+    'Learning & courses'(){ laptop('Start learning'); },
     'Other'(){
       g.add(mk(new THREE.BoxGeometry(1.8, 1.4, 1.8), M(0x6b54ff), 0, .7, 0));
       g.add(mk(new THREE.BoxGeometry(1.95, .35, 1.95), M(0x7f6bff), 0, 1.55, 0));
@@ -535,7 +546,8 @@ function startTurntable(box, category){
       [-1, 1].forEach(s => { const bow = mk(new THREE.TorusGeometry(.35, .1, 10, 24), M(0xffd27a), s * .32, 1.95, 0); bow.rotation.y = Math.PI / 2; bow.rotation.x = s * .5; g.add(bow); });
     },
   };
-  (B[category] || B.Other)();
+  const ALIAS = { 'Gifts & return gifts': 'Other', 'Electrical': 'Electronics', 'Stationery & books': 'Learning & courses', 'Restaurant & food': 'Bakery & sweets', 'Beauty & salon': 'Pharmacy & wellness' };
+  (B[category] || B[ALIAS[category]] || B.Other)();
   const fl = [];
   [[-2.6, 2.2, -1, 0xffd27a], [2.7, 2.6, -.6, 0xff9ad5], [2.2, 1.2, 1.6, 0xc9b8ff]].forEach(([x, y, z, c2]) => { const o = mk(new THREE.OctahedronGeometry(.18), M(c2, { emissive: c2, emissiveIntensity: .4 }), x, y, z); fl.push(o); scene.add(o); });
   g.scale.setScalar(.01);
