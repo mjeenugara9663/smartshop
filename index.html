@@ -969,7 +969,8 @@ async function viewAdmin(){
   ]);
   for (const r of [s, p, o, a, c, subs, live]) if (r.error) return fail(r.error, 'Could not load admin data');
   const wa = await contacts(s.data.map(x => x.id));
-  const nc = await db.rpc('pending_number_changes'); const numChanges = nc.error ? [] : nc.data;
+  const [nc, an] = await Promise.all([db.rpc('pending_number_changes'), db.rpc('admin_shop_numbers')]);
+  const numChanges = nc.error ? [] : nc.data; const allShops = an.error ? [] : an.data;
   pendingCount = s.data.length + p.data.length + o.data.length + numChanges.length; renderNav('admin');
   const btns = (table, id) => `<div class="actions"><button class="btn ok small" data-act="approve" data-t="${table}" data-id="${id}">✓ Approve</button><button class="btn danger small" data-act="reject" data-t="${table}" data-id="${id}">Reject</button></div>`;
   const group = (rows, render, none) => rows.length ? `<div class="grid3">${rows.map(render).join('')}</div>` : emptyBox('✅', none);
@@ -995,6 +996,13 @@ async function viewAdmin(){
     ${group(numChanges, x => `<div class="card review"><div class="r-body"><h4>${esc(x.name)}</h4><span class="muted">Now: ${esc(fmtWa(x.whatsapp_number))}</span>
       <span class="muted">New: <a href="https://wa.me/${esc(x.pending_whatsapp)}" target="_blank" rel="noopener" style="text-decoration:underline">${esc(fmtWa(x.pending_whatsapp))}</a></span></div>
       <div class="actions"><button class="btn ok small" data-numdec="1" data-id="${x.id}">✓ Approve</button><button class="btn danger small" data-numdec="0" data-id="${x.id}">Reject</button></div></div>`, 'No number changes waiting.')}
+
+    <div class="section-title"><div><h2>Shop WhatsApp numbers (${allShops.length})</h2><p>Change any shop's number directly. 10-digit Indian numbers get 91 added. Every change is logged.</p></div></div>
+    ${allShops.length ? `<div class="panel tbl-wrap"><table><tr><th>Shop</th><th>Status</th><th>Current number</th><th>New number</th><th></th></tr>
+      ${allShops.map(x => `<tr><td><b>${esc(x.name)}</b><div class="muted">/${esc(x.slug)} · ${esc(x.category)}</div></td><td>${status(x.status)}</td>
+        <td><a href="https://wa.me/${esc(x.whatsapp_number)}" target="_blank" rel="noopener" style="text-decoration:underline">${esc(fmtWa(x.whatsapp_number))}</a>${x.pending_whatsapp ? `<div class="muted">Requested: ${esc(fmtWa(x.pending_whatsapp))}</div>` : ''}</td>
+        <td><input id="num-${x.id}" inputmode="tel" maxlength="20" placeholder="e.g. 98450 12345" style="min-width:150px"></td>
+        <td><button class="btn small dark" data-setnum="${x.id}" data-name="${esc(x.name)}">Save</button></td></tr>`).join('')}</table></div>` : emptyBox('🏬', 'No shops yet.')}
 
     <div class="section-title"><div><h2>Offers waiting (${o.data.length})</h2></div></div>
     ${group(o.data, x => `<div class="card review"><div class="r-body"><h4>${x.discount_pct}% off ${esc(x.products?.name)}</h4><span class="muted">${esc(x.products?.shops?.name)} · ${rupees(x.products?.price)} → ${rupees(Math.round((x.products?.price || 0) * (100 - x.discount_pct)) / 100)}</span><span class="muted">Till ${fmtDay(x.expires_at)}</span></div>${btns('offers', x.id)}</div>`, 'No offers waiting.')}
@@ -1039,6 +1047,17 @@ async function viewAdmin(){
       const { error } = await db.from('promo_codes').update({ active: t.dataset.on === '1' }).eq('code', t.dataset.code);
       if (error) { t.disabled = false; return fail(error, 'Could not update code'); }
       return viewAdmin();
+    }
+    const sn = e.target.closest('button[data-setnum]');
+    if (sn) {
+      const inp = document.getElementById('num-' + sn.dataset.setnum); const v = (inp?.value || '').trim();
+      if (!v) { inp?.focus(); return toast('Type the new WhatsApp number first.'); }
+      if (sn.dataset.confirm !== '1') { sn.dataset.confirm = '1'; sn.textContent = 'Tap to confirm'; setTimeout(() => { sn.dataset.confirm = ''; sn.textContent = 'Save'; }, 6000); return; }
+      sn.disabled = true;
+      const { data, error } = await db.rpc('admin_set_whatsapp', { p_shop: sn.dataset.setnum, p_number: v });
+      if (error) { sn.disabled = false; return fail(error, 'Could not change number'); }
+      if (data !== 'saved') { sn.disabled = false; sn.dataset.confirm = ''; sn.textContent = 'Save'; return toast(String(data)); }
+      _cache.clear(); toast(`✅ ${sn.dataset.name}: new WhatsApp number is live.`); return viewAdmin();
     }
     const nd = e.target.closest('button[data-numdec]');
     if (nd) { nd.disabled = true; const { data, error } = await db.rpc('decide_number_change', { p_shop: nd.dataset.id, p_approve: nd.dataset.numdec === '1' });
