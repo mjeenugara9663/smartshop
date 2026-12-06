@@ -124,6 +124,15 @@ button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:no
 .cart-row small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
 .cart-total{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0;font-weight:800}.cart-total span:last-child{font-size:20px;color:#193f38}
 .mobile-bar{display:none}
+.product.oos .p-art,.product.oos .price{opacity:.45;filter:grayscale(.7)}
+.prow{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid #edf1ef}
+.prow:last-child{border-bottom:0}.prow .nm{font-weight:700;font-size:14px}.prow .nm small{display:block;font-weight:500;color:var(--muted);font-size:12px;margin-top:2px}
+.prow .pr{display:flex;gap:6px;align-items:center}.prow .pr input{width:110px;padding:8px 10px;font-size:14px}
+.prow .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:640px){.prow{grid-template-columns:1fr}.prow .acts{justify-content:flex-start}}
+.consent{display:flex;gap:10px;align-items:flex-start;font-weight:500;font-size:13px;line-height:1.5}.consent input{width:20px;height:20px;margin-top:2px;flex:none}
+.prose{max-width:760px}.prose h3{margin:22px 0 6px;font-size:17px}.prose p,.prose li{font-size:14.5px;line-height:1.7;color:#2c4a4c}.prose ul{padding-left:20px}
+.legal{margin-top:10px;font-size:12px}.legal a{text-decoration:underline}
 .share-btn{display:inline-flex;align-items:center;gap:8px;margin-top:12px;background:#ffffffe0;color:#17323a;border:0;border-radius:999px;padding:9px 16px;font-weight:800;font-size:13px;cursor:pointer}
 .p-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .p-art{overflow:hidden}
@@ -199,7 +208,7 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}td,th{text-align:left
     <a class="logo" href="#/"><span class="logo-mark">V</span><span><small>VRISAMA</small><strong>SmartShop</strong></span></a>
     <div class="side-label">Marketplace</div>
     <nav class="nav" id="nav"></nav>
-    <div class="sidebar-foot"><b>Safe by design</b>Only approved shops and products go live. Orders go straight to each shop's WhatsApp.</div>
+    <div class="sidebar-foot"><b>Safe by design</b>Only approved shops and products go live. Orders go straight to each shop's WhatsApp.<br><a href="#/privacy" style="color:#e4f8d8;text-decoration:underline">Privacy notice</a></div>
   </aside>
   <div class="main">
     <header class="topbar">
@@ -343,6 +352,7 @@ async function route(){
   try {
     if (page === 'shop') return await viewShop(decodeURIComponent(parts[1] || ''));
     if (page === 'login') return viewLogin();
+    if (page === 'privacy') return viewPrivacy();
     if (page === 'logout') { await db.auth.signOut(); location.hash = '#/'; return; }
     if (page === 'my') return session ? await viewMy() : (location.hash = '#/login');
     if (page === 'admin') return profile?.is_admin ? await viewAdmin() : (location.hash = '#/');
@@ -574,7 +584,7 @@ async function viewExplore(){
       </div>
       <div class="grid2" id="shop-grid"></div>`
       : emptyBox('🌱', `No shops are live yet.<br>Shopkeepers can <a href="#/login" style="text-decoration:underline">log in</a> and request their shop.`)}
-    <div class="footer">Vrisama SmartShop · Orders and payments happen directly between you and the shop.</div>`;
+    <div class="footer">Vrisama SmartShop · Orders and payments happen directly between you and the shop. · <a href="#/privacy" style="text-decoration:underline">Privacy notice</a></div>`;
 
   const draw = () => {
     const grid = document.getElementById('shop-grid'); if (!grid) return;
@@ -608,7 +618,7 @@ async function viewShop(slug){
   setTop(shop.name, `${shop.category} · Order on WhatsApp`);
   if (cartShopId !== shop.id) { for (const k in cart) delete cart[k]; cartShopId = shop.id; }
 
-  const { data: products, error: pe } = await db.from('products').select('id, name, price, image_path').eq('shop_id', shop.id).eq('status', 'approved').order('name');
+  const { data: products, error: pe } = await db.from('products').select('id, name, price, image_path, in_stock').eq('shop_id', shop.id).eq('status', 'approved').order('name');
   if (pe) return fail(pe, 'Could not load products');
   let offers = [];
   if (products.length) {
@@ -635,7 +645,7 @@ async function viewShop(slug){
       <div>
         <div class="section-title" style="margin-top:0"><div><h2>Products</h2><p>${products.length} item${products.length === 1 ? '' : 's'} · prices are set by the shop</p></div></div>
         ${products.length ? `<div class="products">${products.map((p, i) => `
-          <div class="product tilt">
+          <div class="product tilt${p.in_stock === false ? ' oos' : ''}">
             <div class="p-art" style="background:${productTint[i % 6]}">${p.image_path ? `<img src="${esc(imgUrl(p.image_path))}" alt="${esc(p.name)}" loading="lazy">` : `<span>${productArt(shop.category, p.name)}</span>`}${best[p.id] ? `<span class="off">${best[p.id].discount_pct}% OFF</span>` : ''}</div>
             <div class="p-info">
               <h4>${esc(p.name)}</h4>
@@ -658,6 +668,7 @@ async function viewShop(slug){
   const update = () => {
     products.forEach(p => {
       const el = document.getElementById('ctl-' + p.id); const q = cart[p.id] || 0;
+      if (p.in_stock === false) { el.innerHTML = `<button class="btn outline small block" disabled>Out of stock</button>`; return; }
       el.innerHTML = q ? `<div class="stepper"><button data-dec="${p.id}" aria-label="Remove one">−</button><b>${q}</b><button data-inc="${p.id}" aria-label="Add one">+</button></div>`
                        : `<button class="btn outline small block add" data-inc="${p.id}">Add to order</button>`;
     });
@@ -676,11 +687,35 @@ async function viewShop(slug){
   };
   $app.onclick = e => {
     const inc = e.target.closest('[data-inc]')?.dataset.inc, dec = e.target.closest('[data-dec]')?.dataset.dec;
+    if (inc && products.find(p => p.id === inc)?.in_stock === false) return;
     if (inc) cart[inc] = Math.min((cart[inc] || 0) + 1, 99);
     if (dec) cart[dec] = Math.max((cart[dec] || 0) - 1, 0);
     if (inc || dec) update();
   };
   update();
+}
+
+// ===== PRIVACY NOTICE =====
+function viewPrivacy(){
+  setTop('Privacy notice', 'Last updated 6 December 2026');
+  $app.innerHTML = `<div class="panel prose">
+    <h3 style="margin-top:0">Who we are</h3>
+    <p>Vrisama SmartShop (smartshop.vrisama.in) is run by Vrisama, Bengaluru, India. It lets local shops show their products online and receive orders from customers on WhatsApp.</p>
+    <h3>What we collect from shopkeepers</h3>
+    <ul><li>Your email address, to log you in.</li><li>Your shop name, category, web address, shop photo and product details (names, prices, photos, offers).</li><li>Your shop's WhatsApp number, so customer orders reach you.</li><li>Your plan details, any offer code you used, and a record of when you accepted this notice.</li><li>A log of approvals and changes, for safety and to resolve disputes.</li></ul>
+    <h3>What we collect from customers</h3>
+    <ul><li>Customers do not need an account and we do not ask for their name, phone number or address.</li><li>When you tap Order on WhatsApp, the order text goes straight from your phone to the shop's WhatsApp. We do not store the order.</li><li>To stop misuse, we keep a scrambled fingerprint of your device's internet address for up to one day. It cannot be turned back into your address.</li></ul>
+    <h3>Who can see what</h3>
+    <ul><li>Shop names, photos, products, prices and offers are public once approved.</li><li>A shop's WhatsApp number is never shown on the website. A customer only sees it inside WhatsApp after choosing to order, so we recommend using a WhatsApp Business number.</li><li>Only Vrisama administrators can see all shops' numbers, to check and approve them.</li><li>We do not sell your data or share it with advertisers.</li></ul>
+    <h3>Where your data is kept</h3>
+    <p>Data is stored with our hosting provider, Supabase, on secure cloud servers. Access is protected by login and database security rules.</p>
+    <h3>How long we keep it</h3>
+    <p>We keep your shop data while your shop is active. If you ask us to delete your account, we remove your shops, products, photos and number, except records we must keep by law.</p>
+    <h3>Your rights</h3>
+    <p>Under India's Digital Personal Data Protection Act, 2023, you can ask to see, correct or delete your data, or withdraw your consent. You can change prices, stock and your WhatsApp number yourself from My shops.</p>
+    <h3>Contact</h3>
+    <p>For any privacy question or request, email <b>manjunatha.jeenugara@gmail.com</b>. We aim to reply within 7 days.</p>
+  </div>`;
 }
 
 // ===== SHOPKEEPER LOGIN =====
@@ -701,6 +736,7 @@ function viewLogin(){
         <div class="note">📧 Check your inbox (and spam). Tap the <b>Sign in</b> link, or type the code from the email below.</div>
         <label>Code from your email<input name="code" inputmode="numeric" autocomplete="one-time-code" required></label>
         <button class="btn outline block">Log in with code</button></form>
+      <p class="legal muted">By logging in you agree to our <a href="#/privacy">Privacy notice</a>.</p>
     </div></div>`;
   let email = '';
   document.getElementById('f-email').onsubmit = async e => {
@@ -728,7 +764,7 @@ async function viewMy(){
   const cf = await contactsFull(shops.map(s => s.id)); const wa = Object.fromEntries(Object.entries(cf).map(([k, v]) => [k, v.whatsapp_number]));
   let products = [], offers = [];
   if (shops.length) {
-    const r = await db.from('products').select('id, shop_id, name, price, status').in('shop_id', shops.map(s => s.id)).order('created_at', { ascending: false });
+    const r = await db.from('products').select('id, shop_id, name, price, status, in_stock, image_path').in('shop_id', shops.map(s => s.id)).order('created_at', { ascending: false });
     if (r.error) return fail(r.error, 'Could not load products'); products = r.data;
     if (products.length) {
       const o = await db.from('offers').select('id, product_id, discount_pct, expires_at, status').in('product_id', products.map(p => p.id)).order('created_at', { ascending: false });
@@ -772,6 +808,7 @@ async function viewMy(){
       <label>Shop WhatsApp number<input name="wa" required inputmode="tel" placeholder="98765 43210"><span class="hint">Customer orders will be sent to this number</span></label>
       <label class="full">Shop photo<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required><span class="hint">Front of the shop or your signboard. Shown at the top of your shop page.</span></label>
       <img id="photo-preview" class="preview full" hidden alt="">
+      <label class="consent full"><input type="checkbox" name="agree" required> <span>I agree to the <a href="#/privacy" target="_blank" style="text-decoration:underline">Privacy notice</a> and allow Vrisama to store my shop details, photos and WhatsApp number to run my shop page.</span></label>
       <div class="full"><button class="btn dark">Submit shop for approval</button></div></form></div>`}
 
     <div class="grid2" style="margin-top:28px">
@@ -791,11 +828,18 @@ async function viewMy(){
         <button class="btn dark">Submit offer</button></form></div>` : emptyBox('🎉', 'You can create offers once a product is live.')}</div>
     </div>
 
-    <div class="section-title"><div><h2>Your submissions</h2><p>Status of everything you have sent for review.</p></div></div>
-    ${products.length || offers.length ? `<div class="panel tbl-wrap"><table><tr><th>Item</th><th>Details</th><th>Status</th></tr>
-      ${products.map(p => `<tr><td><b>${esc(p.name)}</b></td><td>${rupees(p.price)}</td><td>${status(p.status)}</td></tr>`).join('')}
+    <div class="section-title"><div><h2>Manage your products</h2><p>Change prices and stock any time, with no approval needed. To change a name or photo, delete the product and add it again.</p></div></div>
+    ${products.length ? `<div class="panel">${products.map(p => `<div class="prow" data-prow="${p.id}">
+        <div class="nm">${esc(p.name)} ${status(p.status)}${p.in_stock === false ? ' <span class="status pending">out of stock</span>' : ''}<small>${esc(shops.find(s => s.id === p.shop_id)?.name || '')}</small></div>
+        <div class="pr">₹<input type="number" min="0" step="0.01" value="${p.price ?? ''}" aria-label="Price for ${esc(p.name)}" data-price="${p.id}"><button class="btn small dark" data-save="${p.id}">Save</button></div>
+        <div class="acts"><button class="btn small outline" data-stock="${p.id}" data-in="${p.in_stock === false ? 0 : 1}">${p.in_stock === false ? 'Mark in stock' : 'Mark out of stock'}</button>
+          <button class="btn small danger" data-del="${p.id}" data-img="${esc(p.image_path || '')}" data-name="${esc(p.name)}">Delete</button></div></div>`).join('')}</div>` : emptyBox('📦', 'No products yet.')}
+
+    <div class="section-title"><div><h2>Your offers</h2><p>Status of offers you have sent for review.</p></div></div>
+    ${offers.length ? `<div class="panel tbl-wrap"><table><tr><th>Item</th><th>Details</th><th>Status</th></tr>
       ${offers.map(o => `<tr><td><b>Offer:</b> ${esc(pname(o.product_id))}</td><td>${o.discount_pct}% till ${fmtDay(o.expires_at)}</td><td>${status(o.status)}</td></tr>`).join('')}
-    </table></div>` : emptyBox('🗂️', 'Nothing submitted yet.')}`;
+    </table></div>` : emptyBox('🎉', 'No offers yet.')}
+    <p class="legal muted">Read our <a href="#/privacy">Privacy notice</a> to see what we store and how to ask for changes or deletion.</p>`;
 
   const fc = document.getElementById('f-promo');
   if (fc) fc.onsubmit = async e => {
@@ -829,7 +873,8 @@ async function viewMy(){
         const path = `${uid}/${crypto.randomUUID()}.jpg`;
         const up = await db.storage.from('shop-images').upload(path, blob, { contentType: 'image/jpeg' });
         if (up.error) return fail(up.error, 'Could not upload photo');
-        const { error } = await db.from('shops').insert({ owner_id: uid, name: f.name.value.trim(), slug: f.slug.value.trim(), category: f.category.value, whatsapp_number: wa, image_path: path, status: 'pending' });
+        if (!f.agree.checked) return toast('Please accept the Privacy notice to continue.');
+        const { error } = await db.from('shops').insert({ consent_at: new Date().toISOString(), owner_id: uid, name: f.name.value.trim(), slug: f.slug.value.trim(), category: f.category.value, whatsapp_number: wa, image_path: path, status: 'pending' });
         if (error) { await db.storage.from('shop-images').remove([path]); return fail(error, error.code === '23505' ? 'That web address is taken' : 'Could not submit shop'); }
         toast('✅ Shop submitted. We\'ll review it soon.'); viewMy();
       } catch (err) { fail(err, 'Could not submit shop'); }
@@ -840,6 +885,26 @@ async function viewMy(){
   if (fp) fp.photo.onchange = () => { const pv = document.getElementById('pphoto-preview'), f0 = fp.photo.files[0]; if (f0) { pv.src = URL.createObjectURL(f0); pv.hidden = false; } else pv.hidden = true; };
   $app.onclick = async e => {
     const sh = e.target.closest('[data-share]'); if (sh) return shareShop(sh.dataset.name, sh.dataset.share);
+    const sv = e.target.closest('[data-save]'), st = e.target.closest('[data-stock]'), dl = e.target.closest('[data-del]');
+    if (sv || st) {
+      const id = (sv || st).dataset.save || (sv || st).dataset.stock, prod = products.find(x => x.id === id);
+      const price = Number(document.querySelector(`[data-price="${id}"]`).value);
+      const inStock = st ? st.dataset.in !== '1' : prod.in_stock !== false;
+      (sv || st).disabled = true;
+      const { data, error } = await db.rpc('update_product', { p_id: id, p_price: price, p_in_stock: inStock });
+      if (error) { (sv || st).disabled = false; return fail(error, 'Could not save'); }
+      if (data !== 'saved') { (sv || st).disabled = false; return toast(String(data)); }
+      toast(st ? (inStock ? '✅ Back in stock.' : 'Marked out of stock.') : '✅ Price saved.'); return viewMy();
+    }
+    if (dl) {
+      if (dl.dataset.confirm !== '1') { dl.dataset.confirm = '1'; dl.textContent = 'Tap again to delete'; setTimeout(() => { if (dl.isConnected) { dl.dataset.confirm = ''; dl.textContent = 'Delete'; } }, 4000); return; }
+      dl.disabled = true;
+      const { data, error } = await db.rpc('delete_product', { p_id: dl.dataset.del });
+      if (error) { dl.disabled = false; return fail(error, 'Could not delete'); }
+      if (data !== 'deleted') { dl.disabled = false; return toast(String(data)); }
+      if (dl.dataset.img) await db.storage.from('shop-images').remove([dl.dataset.img]);
+      toast(`Deleted ${dl.dataset.name}.`); return viewMy();
+    }
     const nb = e.target.closest('[data-num]'); if (nb) { const f2 = document.querySelector(`[data-numform="${nb.dataset.num}"]`); f2.hidden = !f2.hidden; if (!f2.hidden) f2.n.focus(); }
   };
   document.querySelectorAll('[data-numform]').forEach(f2 => f2.onsubmit = async e => {
