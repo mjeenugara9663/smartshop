@@ -184,3 +184,18 @@ grant execute on function public.partner_dashboard(), public.delete_my_shop(uuid
 -- The VFA2026 code (assign it to the promoter's account from Admin → Growth Partners).
 insert into public.partners(code, role_name, note) values ('VFA2026', 'Growth Partner', 'Promoter')
 on conflict (code) do nothing;
+
+-- Admin: every login email with the shops it owns.
+create or replace function public.admin_shop_owners() returns json
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Only admin'; end if;
+  return coalesce((select json_agg(x order by x.joined desc) from (
+    select u.id, u.email, u.created_at as joined, u.last_sign_in_at as last_login, pr.is_admin,
+      (select pa.code from partners pa where pa.user_id = u.id) as partner_code,
+      coalesce((select json_agg(json_build_object('name', s.name, 'slug', s.slug, 'status', s.status, 'referral', s.referral_code) order by s.created_at)
+                from shops s where s.owner_id = u.id), '[]'::json) as shops
+    from auth.users u join profiles pr on pr.id = u.id) x), '[]'::json);
+end; $$;
+revoke execute on function public.admin_shop_owners() from public, anon;
+grant execute on function public.admin_shop_owners() to authenticated;
