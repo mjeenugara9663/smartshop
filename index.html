@@ -233,9 +233,13 @@ let goAfterLogin = null;
   if (i >= 1) goAfterLogin = '#/my';
 })();
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// Referral links (…/?ref=VFA2026): remember the code on this device until the shop is requested.
+const REF_KEY = 'ss_ref';
+{ const r = new URLSearchParams(location.search).get('ref'); if (r && /^[A-Za-z0-9-]{4,30}$/.test(r)) { try { localStorage.setItem(REF_KEY, r.toUpperCase()); } catch (_) {} } }
+const savedRef = () => { try { return localStorage.getItem(REF_KEY) || ''; } catch (_) { return ''; } };
 
 // ===== STATE =====
-let session = null, profile = null, pendingCount = 0, stopLotus = null;
+let session = null, profile = null, partner = null, pendingCount = 0, stopLotus = null;
 const cart = {}; let cartShopId = null;
 const ui = { q: '', cat: 'All' };
 
@@ -317,17 +321,26 @@ function setTop(title, sub = ''){
   const right = [];
   if (session) right.push(`<span class="chip email">${esc(session.user.email || session.user.phone)}</span>`);
   if (profile?.is_admin) right.push(`<span class="tag">Admin</span>`);
+  if (partner) right.push(`<span class="tag">${esc(partner.role_name || 'Growth Partner')}</span>`);
   if (!session && !location.hash.startsWith('#/login')) right.push(`<a class="btn small dark" href="#/login">Open your shop</a>`);
   document.getElementById('t-right').innerHTML = right.join('');
 }
 
 // ===== AUTH =====
 async function loadProfile(){
-  profile = null; pendingCount = 0;
+  profile = null; partner = null; pendingCount = 0;
   if (!session) return;
   const { data, error } = await db.from('profiles').select('id, full_name, phone, is_admin').eq('id', session.user.id).maybeSingle();
   if (error) return fail(error, 'Could not load profile');
   profile = data;
+  if (!profile?.is_admin) {
+    const pr = await db.from('partners').select('code, role_name').eq('user_id', session.user.id).eq('active', true).maybeSingle();
+    if (!pr.error && pr.data) {
+      partner = pr.data;
+      const d = await db.rpc('partner_dashboard');
+      if (!d.error) pendingCount = ['shops', 'products', 'offers'].reduce((n, k) => n + d.data[k].filter(x => x.status === 'pending').length, 0);
+    }
+  }
   if (profile?.is_admin) {
     const counts = await Promise.all(['shops', 'products', 'offers'].map(t => db.from(t).select('id', { count: 'exact', head: true }).eq('status', 'pending')));
     pendingCount = counts.reduce((s, r) => s + (r.count || 0), 0);
@@ -352,6 +365,7 @@ function renderNav(current){
   const links = [['#/', '🏬', 'Explore', 'explore']];
   if (session) links.push(['#/my', '🧑‍💼', 'My shops', 'my']);
   if (profile?.is_admin) links.push(['#/admin', '🛡️', 'Admin', 'admin', pendingCount]);
+  if (partner) links.push(['#/partner', '🤝', 'Partner desk', 'partner', pendingCount]);
   links.push(session ? ['#/logout', '🚪', 'Log out', 'logout'] : ['#/login', '🔑', 'Shopkeeper login', 'login']);
   document.getElementById('nav').innerHTML = links.map(([h, i, t, k, b]) =>
     `<a href="${h}" class="${k === current ? 'active' : ''}"><span class="ni">${i}</span><span>${t}</span>${b ? `<span class="badge">${b}</span>` : ''}</a>`).join('');
@@ -371,6 +385,7 @@ async function route(){
     if (page === 'logout') { await db.auth.signOut(); location.hash = '#/'; return; }
     if (page === 'my') return session ? await viewMy() : (location.hash = '#/login');
     if (page === 'admin') return profile?.is_admin ? await viewAdmin() : (location.hash = '#/');
+    if (page === 'partner') return partner ? await viewPartner() : (location.hash = '#/');
     return await viewExplore();
   } catch (e) { fail(e, 'Something went wrong'); }
 }
@@ -809,7 +824,8 @@ async function viewMy(){
         ${cf[s.id]?.pending_whatsapp ? `<div class="muted">⏳ Change to ${esc(fmtWa(cf[s.id].pending_whatsapp))} is waiting for Vrisama to approve</div>` : `<div><button class="linkbtn" type="button" data-num="${s.id}">Change WhatsApp number</button></div>`}
         <form class="numform" data-numform="${s.id}" hidden><input name="n" inputmode="tel" placeholder="New number, e.g. 98765 43210" required aria-label="New WhatsApp number"><button class="btn small dark">Send for approval</button></form>
         <div class="meta"><span>/${esc(s.slug)}</span><span>${products.filter(p => p.shop_id === s.id && p.status === 'approved').length} live products</span></div>
-        ${s.status === 'approved' ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto"><a class="btn dark" href="#/shop/${esc(s.slug)}">View live shop →</a><button class="btn outline" type="button" data-share="${esc(s.slug)}" data-name="${esc(s.name)}">↗ Share</button></div>` : `<span class="muted">${s.status === 'pending' ? '⏳ Waiting for Vrisama to review' : 'Not live. Contact Vrisama.'}</span>`}</div></div>`).join('')}</div>`
+        ${s.status === 'approved' ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto"><a class="btn dark" href="#/shop/${esc(s.slug)}">View live shop →</a><button class="btn outline" type="button" data-share="${esc(s.slug)}" data-name="${esc(s.name)}">↗ Share</button></div>` : `<span class="muted">${s.status === 'pending' ? '⏳ Waiting for Vrisama to review' : 'Not live. Contact Vrisama.'}</span>`}
+        ${partner ? `<div><button class="btn small danger" type="button" data-delshop="${s.id}" data-name="${esc(s.name)}">Delete this shop</button></div>` : ''}</div></div>`).join('')}</div>`
       : emptyBox('🏪', planActive ? 'You don\'t have a shop yet. Fill in the form below.' : 'Activate your plan above to request your shop.')}
 
     <div class="section-title"><div><h2>Request a new shop</h2><p>Vrisama checks every shop before it goes live.</p></div></div>
@@ -818,6 +834,7 @@ async function viewMy(){
       <label>Web address<input name="slug" required pattern="(?:[a-z0-9]|-){3,40}" autocapitalize="none" autocomplete="off" spellcheck="false" title="3–40 lowercase letters, numbers or dashes"><span class="hint">smartshop.vrisama.in/#/shop/<b id="slug-show">…</b></span></label>
       <label>Category<select name="category">${Object.keys(CATS).map(c => `<option>${esc(c)}</option>`).join('')}</select></label>
       <label>Shop WhatsApp number<input name="wa" required inputmode="tel" placeholder="98765 43210"><span class="hint">Customer orders will be sent to this number</span></label>
+      <label>Referral code (optional)<input name="ref" maxlength="30" autocapitalize="characters" autocomplete="off" spellcheck="false" style="text-transform:uppercase" placeholder="e.g. VFA2026" value="${esc(savedRef())}"><span class="hint">If someone helped you join, enter their code</span></label>
       <label class="full">Shop photo<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required><span class="hint">Front of the shop or your signboard. Shown at the top of your shop page.</span></label>
       <img id="photo-preview" class="preview full" hidden alt="">
       <label class="consent full"><input type="checkbox" name="agree" required> <span>I agree to the <a href="#/privacy" target="_blank" style="text-decoration:underline">Privacy notice</a> and allow Vrisama to store my shop details, photos and WhatsApp number to run my shop page.</span></label>
@@ -881,6 +898,9 @@ async function viewMy(){
       if (!/^[0-9]{11,15}$/.test(wa)) return toast('Enter a valid WhatsApp number, e.g. 98765 43210.');
       const file = f.photo.files[0];
       if (!file) return toast('Please add a photo of the shop.');
+      const ref = f.ref.value.trim().toUpperCase() || null;
+      if (ref) { const { data: okRef, error: refErr } = await db.rpc('check_referral', { p_code: ref });
+        if (refErr || !okRef) { f.ref.focus(); return toast('That referral code is not valid. Check it or leave it empty.'); } }
       const btn = f.querySelector('button'); btn.disabled = true; btn.textContent = 'Uploading photo…';
       try {
         const blob = await shrinkImage(file);
@@ -888,8 +908,9 @@ async function viewMy(){
         const up = await db.storage.from('shop-images').upload(path, blob, { contentType: 'image/jpeg' });
         if (up.error) return fail(up.error, 'Could not upload photo');
         if (!f.agree.checked) return toast('Please accept the Privacy notice to continue.');
-        const { error } = await db.from('shops').insert({ consent_at: new Date().toISOString(), owner_id: uid, name: f.name.value.trim(), slug: f.slug.value.trim(), category: f.category.value, whatsapp_number: wa, image_path: path, status: 'pending' });
+        const { error } = await db.from('shops').insert({ consent_at: new Date().toISOString(), owner_id: uid, name: f.name.value.trim(), slug: f.slug.value.trim(), category: f.category.value, whatsapp_number: wa, image_path: path, status: 'pending', ...(ref ? { referral_code: ref } : {}) });
         if (error) { await db.storage.from('shop-images').remove([path]); return fail(error, error.code === '23505' ? 'That web address is taken, try another' : error.code === '23514' ? 'Please check the web address and WhatsApp number' : 'Could not submit shop'); }
+        try { localStorage.removeItem(REF_KEY); } catch (_) {}
         toast('✅ Shop submitted. We\'ll review it soon.'); viewMy();
       } catch (err) { fail(err, 'Could not submit shop'); }
       finally { btn.disabled = false; btn.textContent = 'Submit shop for approval'; }
@@ -899,6 +920,16 @@ async function viewMy(){
   if (fp) fp.photo.onchange = () => { const pv = document.getElementById('pphoto-preview'), f0 = fp.photo.files[0]; if (f0) { pv.src = URL.createObjectURL(f0); pv.hidden = false; } else pv.hidden = true; };
   $app.onclick = async e => {
     const sh = e.target.closest('[data-share]'); if (sh) return shareShop(sh.dataset.name, sh.dataset.share);
+    const ds = e.target.closest('[data-delshop]');
+    if (ds) {
+      if (ds.dataset.confirm !== '1') { ds.dataset.confirm = '1'; ds.textContent = 'Tap again: deletes shop, products and offers'; setTimeout(() => { if (ds.isConnected) { ds.dataset.confirm = ''; ds.textContent = 'Delete this shop'; } }, 5000); return; }
+      ds.disabled = true;
+      const { data, error } = await db.rpc('delete_my_shop', { p_shop: ds.dataset.delshop });
+      if (error) { ds.disabled = false; return fail(error, 'Could not delete shop'); }
+      if (data?.result !== 'deleted') { ds.disabled = false; return toast(String(data?.result)); }
+      if (data.images?.length) await db.storage.from('shop-images').remove(data.images);
+      _cache.clear(); toast(`Deleted ${ds.dataset.name}.`); return viewMy();
+    }
     const sv = e.target.closest('[data-save]'), st = e.target.closest('[data-stock]'), dl = e.target.closest('[data-del]');
     if (sv || st) {
       const id = (sv || st).dataset.save || (sv || st).dataset.stock, prod = products.find(x => x.id === id);
@@ -957,6 +988,64 @@ async function viewMy(){
   };
 }
 
+// ===== GROWTH PARTNER =====
+// Sees and approves ONLY shops that joined with their code. The database enforces this, not the page.
+async function viewPartner(){
+  const { data, error } = await db.rpc('partner_dashboard');
+  if (error) return fail(error, 'Could not load your partner desk');
+  const { shops, products, offers, code } = data, role = data.role_name || 'Growth Partner';
+  setTop(`${role} desk`, `Shops that joined with your code ${code}`);
+  const sname = id => shops.find(s => s.id === id)?.name || '';
+  const prod = id => products.find(p => p.id === id) || {};
+  const ps = shops.filter(x => x.status === 'pending'), pp = products.filter(x => x.status === 'pending'), po = offers.filter(x => x.status === 'pending');
+  pendingCount = ps.length + pp.length + po.length; renderNav('partner');
+  const link = location.origin + location.pathname + '?ref=' + encodeURIComponent(code) + '#/login';
+  const btns = (table, id) => `<div class="actions"><button class="btn ok small" data-act="approve" data-t="${table}" data-id="${id}">✓ Approve</button><button class="btn danger small" data-act="reject" data-t="${table}" data-id="${id}">Reject</button></div>`;
+  const group = (rows, render, none) => rows.length ? `<div class="grid3">${rows.map(render).join('')}</div>` : emptyBox('✅', none);
+
+  $app.innerHTML = `
+    <div class="stats">
+      <div class="stat tilt ${pendingCount ? 'hot' : ''}"><b>${pendingCount}</b><span>waiting for you</span></div>
+      <div class="stat tilt"><b>${shops.filter(s => s.status === 'approved').length}</b><span>live shops</span></div>
+      <div class="stat tilt"><b>${shops.length}</b><span>shops with your code</span></div>
+      <div class="stat tilt"><b>${products.filter(p => p.status === 'approved').length}</b><span>live products</span></div>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <h3>Your referral code: <b>${esc(code)}</b></h3>
+      <p class="muted">Share this link with shopkeepers. Your code is filled in for them when they request their shop.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input readonly value="${esc(link)}" style="flex:1;min-width:220px" aria-label="Referral link"><button class="btn dark" type="button" data-copy="${esc(link)}">Copy link</button></div>
+    </div>
+    <div class="note" style="margin-top:14px">You can approve or reject only shops, products and offers from shops that used <b>${esc(code)}</b>. Shop WhatsApp numbers stay private to Vrisama.</div>
+
+    <div class="section-title"><div><h2>Shops waiting (${ps.length})</h2><p>Check the name and photo look like a real shop.</p></div></div>
+    ${group(ps, x => `<div class="card review tilt">${x.image_path ? `<a href="${esc(imgUrl(x.image_path))}" target="_blank" rel="noopener">${coverHtml(x)}</a>` : coverHtml(x)}
+      <div class="r-body"><h4>${esc(x.name)}</h4><span class="muted">/${esc(x.slug)} · ${fmtDate(x.created_at)}</span></div>${btns('shops', x.id)}</div>`, 'No shops waiting.')}
+
+    <div class="section-title"><div><h2>Products waiting (${pp.length})</h2></div></div>
+    ${group(pp, x => `<div class="card review">${x.image_path ? `<a href="${esc(imgUrl(x.image_path))}" target="_blank" rel="noopener"><div class="cover"><img src="${esc(imgUrl(x.image_path))}" alt="${esc(x.name)}" loading="lazy"></div></a>` : ''}<div class="r-body"><h4>${esc(x.name)}</h4><span class="price">${rupees(x.price)}</span><span class="muted">${esc(sname(x.shop_id))} · ${fmtDate(x.created_at)}</span></div>${btns('products', x.id)}</div>`, 'No products waiting.')}
+
+    <div class="section-title"><div><h2>Offers waiting (${po.length})</h2></div></div>
+    ${group(po, x => { const p = prod(x.product_id); return `<div class="card review"><div class="r-body"><h4>${x.discount_pct}% off ${esc(p.name)}</h4><span class="muted">${esc(sname(p.shop_id))} · ${rupees(p.price)} → ${rupees(Math.round((p.price || 0) * (100 - x.discount_pct)) / 100)}</span><span class="muted">Till ${fmtDay(x.expires_at)}</span></div>${btns('offers', x.id)}</div>`; }, 'No offers waiting.')}
+
+    <div class="section-title"><div><h2>All your shops (${shops.length})</h2></div></div>
+    ${shops.length ? `<div class="panel tbl-wrap"><table><tr><th>Shop</th><th>Status</th><th>Live products</th><th></th></tr>
+      ${shops.map(s => `<tr><td><b>${esc(s.name)}</b><div class="muted">/${esc(s.slug)} · ${esc(s.category)}</div></td><td>${status(s.status)}</td>
+        <td>${products.filter(p => p.shop_id === s.id && p.status === 'approved').length}</td>
+        <td>${s.status === 'approved' ? `<a class="btn small outline" href="#/shop/${esc(s.slug)}">View →</a>` : ''}</td></tr>`).join('')}</table></div>`
+      : emptyBox('🤝', 'No shops have used your code yet. Share your link to get started.')}`;
+
+  $app.onclick = async e => {
+    const cp = e.target.closest('[data-copy]');
+    if (cp) { try { await navigator.clipboard.writeText(cp.dataset.copy); toast('🔗 Link copied.'); } catch (_) { window.prompt('Copy this link:', cp.dataset.copy); } return; }
+    const b = e.target.closest('button[data-act]'); if (!b) return;
+    b.disabled = true;
+    const { data: r, error: err } = await db.rpc(b.dataset.act === 'approve' ? 'approve_item' : 'reject_item', { p_table: b.dataset.t, p_id: b.dataset.id });
+    if (err) { b.disabled = false; return fail(err, 'Action failed'); }
+    _cache.clear(); toast(r === 'approved' ? '✅ Approved and live.' : r === 'rejected' ? 'Rejected.' : String(r));
+    viewPartner();
+  };
+}
+
 // ===== ADMIN =====
 async function viewAdmin(){
   setTop('Admin control', 'Review shops, products and offers before they go live.');
@@ -971,8 +1060,9 @@ async function viewAdmin(){
   ]);
   for (const r of [s, p, o, a, c, subs, live]) if (r.error) return fail(r.error, 'Could not load admin data');
   const wa = await contacts(s.data.map(x => x.id));
-  const [nc, an] = await Promise.all([db.rpc('pending_number_changes'), db.rpc('admin_shop_numbers')]);
+  const [nc, an, ap] = await Promise.all([db.rpc('pending_number_changes'), db.rpc('admin_shop_numbers'), db.rpc('admin_partners')]);
   const numChanges = nc.error ? [] : nc.data; const allShops = an.error ? [] : an.data;
+  const partners = ap.error ? [] : ap.data.partners, referred = ap.error ? {} : ap.data.referred;
   pendingCount = s.data.length + p.data.length + o.data.length + numChanges.length; renderNav('admin');
   const btns = (table, id) => `<div class="actions"><button class="btn ok small" data-act="approve" data-t="${table}" data-id="${id}">✓ Approve</button><button class="btn danger small" data-act="reject" data-t="${table}" data-id="${id}">Reject</button></div>`;
   const group = (rows, render, none) => rows.length ? `<div class="grid3">${rows.map(render).join('')}</div>` : emptyBox('✅', none);
@@ -989,7 +1079,8 @@ async function viewAdmin(){
     <div class="section-title"><div><h2>Shops waiting (${s.data.length})</h2><p>Check the photo and tap the number to confirm it's a real WhatsApp.</p></div></div>
     ${group(s.data, x => `<div class="card review tilt">${x.image_path ? `<a href="${esc(imgUrl(x.image_path))}" target="_blank" rel="noopener">${coverHtml(x)}</a>` : coverHtml(x)}
       <div class="r-body"><h4>${esc(x.name)}</h4><span class="muted">/${esc(x.slug)} · ${fmtDate(x.created_at)}</span>
-      <span class="muted">💬 <a href="https://wa.me/${esc(wa[x.id] || '')}" target="_blank" rel="noopener" style="text-decoration:underline">${esc(fmtWa(wa[x.id]))}</a></span></div>${btns('shops', x.id)}</div>`, 'No shops waiting.')}
+      <span class="muted">💬 <a href="https://wa.me/${esc(wa[x.id] || '')}" target="_blank" rel="noopener" style="text-decoration:underline">${esc(fmtWa(wa[x.id]))}</a></span>
+      ${referred[x.id] ? `<span class="muted">🤝 Referred by <b>${esc(referred[x.id])}</b></span>` : ''}</div>${btns('shops', x.id)}</div>`, 'No shops waiting.')}
 
     <div class="section-title"><div><h2>Products waiting (${p.data.length})</h2></div></div>
     ${group(p.data, x => `<div class="card review">${x.image_path ? `<a href="${esc(imgUrl(x.image_path))}" target="_blank" rel="noopener"><div class="cover"><img src="${esc(imgUrl(x.image_path))}" alt="${esc(x.name)}" loading="lazy"></div></a>` : ''}<div class="r-body"><h4>${esc(x.name)}</h4><span class="price">${rupees(x.price)}</span><span class="muted">${esc(x.shops?.name)} · ${fmtDate(x.created_at)}</span></div>${btns('products', x.id)}</div>`, 'No products waiting.')}
@@ -1008,6 +1099,16 @@ async function viewAdmin(){
 
     <div class="section-title"><div><h2>Offers waiting (${o.data.length})</h2></div></div>
     ${group(o.data, x => `<div class="card review"><div class="r-body"><h4>${x.discount_pct}% off ${esc(x.products?.name)}</h4><span class="muted">${esc(x.products?.shops?.name)} · ${rupees(x.products?.price)} → ${rupees(Math.round((x.products?.price || 0) * (100 - x.discount_pct)) / 100)}</span><span class="muted">Till ${fmtDay(x.expires_at)}</span></div>${btns('offers', x.id)}</div>`, 'No offers waiting.')}
+
+    <div class="section-title"><div><h2>Growth Partners (${partners.length})</h2><p>Promoters with a referral code. They can see and approve only shops that used their code, and can never see numbers, plans, codes or other shops. The person must log in to SmartShop once before you link their email.</p></div></div>
+    <div class="panel">
+      ${partners.length ? `<div class="tbl-wrap"><table><tr><th>Code</th><th>Linked account</th><th>Shops (live)</th><th>Status</th><th>Link to email</th><th></th></tr>
+        ${partners.map(x => `<tr><td><b>${esc(x.code)}</b><div class="muted">${esc(x.role_name)}</div></td><td>${x.email ? esc(x.email) : '<span class="muted">Not linked yet</span>'}</td>
+          <td>${x.shops} (${x.live})</td><td><span class="status ${x.active ? 'approved' : 'suspended'}">${x.active ? 'active' : 'off'}</span></td>
+          <td><input id="pemail-${esc(x.code)}" type="email" placeholder="${x.email ? 'Change email' : 'their@email.com'}" style="min-width:170px"></td>
+          <td style="white-space:nowrap"><button class="btn small dark" data-pset="${esc(x.code)}" data-active="${x.active ? 1 : 0}">Link</button>
+            <button class="btn small ${x.active ? 'danger' : 'ok'}" data-ptoggle="${esc(x.code)}" data-email="${esc(x.email || '')}" data-on="${x.active ? 0 : 1}">${x.active ? 'Turn off' : 'Turn on'}</button></td></tr>`).join('')}</table></div>` : emptyBox('🤝', 'No partners yet.')}
+    </div>
 
     <div class="section-title"><div><h2>Offer codes</h2><p>Codes shopkeepers enter to activate their plan. They can't see the list.</p></div></div>
     <div class="panel">
@@ -1043,6 +1144,17 @@ async function viewAdmin(){
     toast(`🎟️ Code ${row.code} created.`); viewAdmin();
   };
   $app.onclick = async e => {
+    const pb = e.target.closest('button[data-pset],button[data-ptoggle]');
+    if (pb) {
+      const code = pb.dataset.pset || pb.dataset.ptoggle;
+      const email = pb.dataset.pset ? (document.getElementById('pemail-' + code)?.value || '').trim() : pb.dataset.email;
+      if (pb.dataset.pset && !email) return toast('Type the partner\'s login email first.');
+      pb.disabled = true;
+      const { data, error } = await db.rpc('admin_set_partner', { p_code: code, p_email: email, p_active: pb.dataset.pset ? pb.dataset.active === '1' : pb.dataset.on === '1' });
+      if (error) { pb.disabled = false; return fail(error, 'Could not save partner'); }
+      if (data !== 'saved') { pb.disabled = false; return toast(String(data)); }
+      toast(`✅ ${code} saved.`); return viewAdmin();
+    }
     const t = e.target.closest('button[data-code]');
     if (t) {
       t.disabled = true;
