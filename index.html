@@ -810,7 +810,7 @@ async function viewMy(){
     : `<div class="plan-card need"><div><div class="muted" style="font-weight:700;text-transform:uppercase;letter-spacing:1.5px;font-size:11px">${esc(plan?.name || 'Starter')} plan</div>
         <div class="price-big">${plan ? rupees(plan.price_inr) : ''}<span style="font-size:13px;font-weight:600;opacity:.8"> / ${per}</span></div>
         <div class="muted">Shop page · product catalogue · offers · WhatsApp orders</div></div>
-        <form id="f-promo"><input name="code" placeholder="Enter offer code" autocapitalize="characters" required aria-label="Offer code"><button class="btn primary">Apply code</button></form></div>`;
+        <form id="f-promo"><input name="code" placeholder="Enter offer code" autocapitalize="characters" required aria-label="Offer code" value="${esc(savedRef())}"><button class="btn primary">Apply code</button></form></div>`;
   const approvedShops = shops.filter(s => s.status === 'approved');
   const liveProducts = products.filter(p => p.status === 'approved');
   const pname = id => products.find(p => p.id === id)?.name || '';
@@ -877,6 +877,8 @@ async function viewMy(){
     const { data, error } = await db.rpc('redeem_promo', { p_code: fc.code.value });
     btn.disabled = false;
     if (error) return fail(error, 'Could not apply code');
+    // A partner's code (e.g. VFA2026) is also their referral code: remember it for the shop request.
+    if (data === 'activated' || data === 'pending_payment') { const c = fc.code.value.trim().toUpperCase(); const r = await db.rpc('check_referral', { p_code: c }); if (!r.error && r.data) { try { localStorage.setItem(REF_KEY, c); } catch (_) {} } }
     if (data === 'activated') { toast('🎉 Plan activated. You can now request your shop.'); return viewMy(); }
     if (data === 'pending_payment') { toast('Code applied. Our team will collect the payment.'); return viewMy(); }
     toast(String(data));
