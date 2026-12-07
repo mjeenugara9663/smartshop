@@ -815,7 +815,7 @@ async function viewMy(){
     <div class="section-title"><div><h2>Request a new shop</h2><p>Vrisama checks every shop before it goes live.</p></div></div>
     ${!planActive ? emptyBox('🔒', 'Activate your plan above to request a shop.') : `<div class="panel"><form id="f-shop" class="form-2">
       <label>Shop name<input name="name" required minlength="2" maxlength="80" placeholder="e.g. Raju General Stores"></label>
-      <label>Web address<input name="slug" required pattern="[a-z0-9-]{3,40}" title="3–40 lowercase letters, numbers or dashes"><span class="hint">smartshop.vrisama.in/#/shop/<b id="slug-show">…</b></span></label>
+      <label>Web address<input name="slug" required pattern="(?:[a-z0-9]|-){3,40}" autocapitalize="none" autocomplete="off" spellcheck="false" title="3–40 lowercase letters, numbers or dashes"><span class="hint">smartshop.vrisama.in/#/shop/<b id="slug-show">…</b></span></label>
       <label>Category<select name="category">${Object.keys(CATS).map(c => `<option>${esc(c)}</option>`).join('')}</select></label>
       <label>Shop WhatsApp number<input name="wa" required inputmode="tel" placeholder="98765 43210"><span class="hint">Customer orders will be sent to this number</span></label>
       <label class="full">Shop photo<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required><span class="hint">Front of the shop or your signboard. Shown at the top of your shop page.</span></label>
@@ -868,15 +868,17 @@ async function viewMy(){
   if (f) {
     const show = () => document.getElementById('slug-show').textContent = f.slug.value || '…';
     f.name.oninput = () => { if (!f.slug.dataset.touched) f.slug.value = slugify(f.name.value); show(); };
-    f.slug.oninput = () => { f.slug.dataset.touched = 1; show(); };
+    f.slug.oninput = () => { f.slug.dataset.touched = 1; const v = f.slug.value.toLowerCase().replace(/[^a-z0-9-]+/g, '-').slice(0, 40); if (v !== f.slug.value) f.slug.value = v; show(); };
     f.photo.onchange = () => {
       const pv = document.getElementById('photo-preview'), file = f.photo.files[0];
       if (file) { pv.src = URL.createObjectURL(file); pv.hidden = false; } else pv.hidden = true;
     };
     f.onsubmit = async e => {
       e.preventDefault();
+      f.slug.value = slugify(f.slug.value || f.name.value); show();
+      if (!/^[a-z0-9-]{3,40}$/.test(f.slug.value)) { f.slug.focus(); return toast('Web address needs 3–40 English letters or numbers, e.g. ravi-stores.'); }
       const wa = normWa(f.wa.value);
-      if (!/^[0-9]{10,15}$/.test(wa)) return toast('Enter a valid WhatsApp number, e.g. 98765 43210.');
+      if (!/^[0-9]{11,15}$/.test(wa)) return toast('Enter a valid WhatsApp number, e.g. 98765 43210.');
       const file = f.photo.files[0];
       if (!file) return toast('Please add a photo of the shop.');
       const btn = f.querySelector('button'); btn.disabled = true; btn.textContent = 'Uploading photo…';
@@ -887,7 +889,7 @@ async function viewMy(){
         if (up.error) return fail(up.error, 'Could not upload photo');
         if (!f.agree.checked) return toast('Please accept the Privacy notice to continue.');
         const { error } = await db.from('shops').insert({ consent_at: new Date().toISOString(), owner_id: uid, name: f.name.value.trim(), slug: f.slug.value.trim(), category: f.category.value, whatsapp_number: wa, image_path: path, status: 'pending' });
-        if (error) { await db.storage.from('shop-images').remove([path]); return fail(error, error.code === '23505' ? 'That web address is taken' : 'Could not submit shop'); }
+        if (error) { await db.storage.from('shop-images').remove([path]); return fail(error, error.code === '23505' ? 'That web address is taken, try another' : error.code === '23514' ? 'Please check the web address and WhatsApp number' : 'Could not submit shop'); }
         toast('✅ Shop submitted. We\'ll review it soon.'); viewMy();
       } catch (err) { fail(err, 'Could not submit shop'); }
       finally { btn.disabled = false; btn.textContent = 'Submit shop for approval'; }
@@ -1014,7 +1016,7 @@ async function viewAdmin(){
           <td><button class="btn small ${x.active ? 'danger' : 'ok'}" data-code="${esc(x.code)}" data-on="${x.active ? 0 : 1}">${x.active ? 'Turn off' : 'Turn on'}</button></td></tr>`).join('')}</table></div>` : emptyBox('🎟️', 'No codes yet.')}
       <h3 style="margin-top:22px">Create a code</h3>
       <form id="f-code-new" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));align-items:end">
-        <label>Code<input name="code" required pattern="[A-Za-z0-9-]{4,30}" style="text-transform:uppercase" placeholder="DIWALI100"></label>
+        <label>Code<input name="code" required pattern="(?:[A-Za-z0-9]|-){4,30}" style="text-transform:uppercase" placeholder="DIWALI100"></label>
         <label>Discount %<input name="pct" type="number" min="1" max="100" value="100" required></label>
         <label>Plan days<input name="days" type="number" min="1" max="730" value="90" required></label>
         <label>Max shops<input name="uses" type="number" min="1" value="10" required></label>
