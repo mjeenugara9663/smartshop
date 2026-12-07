@@ -1062,7 +1062,8 @@ async function viewAdmin(){
   ]);
   for (const r of [s, p, o, a, c, subs, live]) if (r.error) return fail(r.error, 'Could not load admin data');
   const wa = await contacts(s.data.map(x => x.id));
-  const [nc, an, ap] = await Promise.all([db.rpc('pending_number_changes'), db.rpc('admin_shop_numbers'), db.rpc('admin_partners')]);
+  const [nc, an, ap, ow] = await Promise.all([db.rpc('pending_number_changes'), db.rpc('admin_shop_numbers'), db.rpc('admin_partners'), db.rpc('admin_shop_owners')]);
+  const owners = ow.error ? [] : ow.data;
   const numChanges = nc.error ? [] : nc.data; const allShops = an.error ? [] : an.data;
   const partners = ap.error ? [] : ap.data.partners, referred = ap.error ? {} : ap.data.referred;
   pendingCount = s.data.length + p.data.length + o.data.length + numChanges.length; renderNav('admin');
@@ -1101,6 +1102,12 @@ async function viewAdmin(){
 
     <div class="section-title"><div><h2>Offers waiting (${o.data.length})</h2></div></div>
     ${group(o.data, x => `<div class="card review"><div class="r-body"><h4>${x.discount_pct}% off ${esc(x.products?.name)}</h4><span class="muted">${esc(x.products?.shops?.name)} · ${rupees(x.products?.price)} → ${rupees(Math.round((x.products?.price || 0) * (100 - x.discount_pct)) / 100)}</span><span class="muted">Till ${fmtDay(x.expires_at)}</span></div>${btns('offers', x.id)}</div>`, 'No offers waiting.')}
+
+    <div class="section-title"><div><h2>Accounts and their shops (${owners.length})</h2><p>Every login email and the shops it owns. Only admins can see this.</p></div></div>
+    ${owners.length ? `<div class="panel tbl-wrap"><table><tr><th>Email</th><th>Shops</th><th>Joined</th><th>Last login</th></tr>
+      ${owners.map(x => `<tr><td><b>${esc(x.email || '—')}</b>${x.is_admin ? ' <span class="tag">Admin</span>' : ''}${x.partner_code ? ` <span class="tag">Partner ${esc(x.partner_code)}</span>` : ''}</td>
+        <td>${x.shops.length ? x.shops.map(sh => `<div>${sh.status === 'approved' ? `<a href="#/shop/${esc(sh.slug)}" style="text-decoration:underline">${esc(sh.name)}</a>` : esc(sh.name)} ${status(sh.status)}${sh.referral ? ` <span class="muted">🤝 ${esc(sh.referral)}</span>` : ''}</div>`).join('') : '<span class="muted">No shop yet</span>'}</td>
+        <td>${fmtDay(x.joined)}</td><td>${x.last_login ? fmtDay(x.last_login) : '—'}</td></tr>`).join('')}</table></div>` : emptyBox('👥', 'No accounts yet.')}
 
     <div class="section-title"><div><h2>Growth Partners (${partners.length})</h2><p>Promoters with a referral code. They can see and approve only shops that used their code, and can never see numbers, plans, codes or other shops. The person must log in to SmartShop once before you link their email.</p></div></div>
     <div class="panel">
